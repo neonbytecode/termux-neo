@@ -19,6 +19,7 @@ import androidx.annotation.NonNull;
 import com.termux.R;
 import com.termux.app.TermuxActivity;
 import com.termux.app.NeoSurfaceFactory;
+import com.termux.app.SessionTabs;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.terminal.TerminalSession;
 
@@ -55,13 +56,21 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         }
 
         sessionTitleView.setBackground(NeoSurfaceFactory.rowStates(mActivity, mActivity.getChromeScheme()));
+        // Setting a background resets padding to the drawable's own inset, which is the box edge, so
+        // the text has to be pushed inside the box afterwards or it lands on the border.
+        float density = mActivity.getResources().getDisplayMetrics().density;
+        int sideInset = Math.round(20 * density), verticalInset = Math.round(6 * density);
+        sessionTitleView.setPadding(sideInset, verticalInset, sideInset, verticalInset);
         sessionTitleView.setTypeface(mActivity.getChromeScheme().design.monospace ? Typeface.MONOSPACE : Typeface.DEFAULT);
 
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
 
         String numberPart = "[" + (position + 1) + "] ";
-        String sessionNamePart = (TextUtils.isEmpty(name) ? "" : name);
+        // A session with neither a name nor a title would show a bare "[1]"; use the same fallback
+        // as its tab so the two never disagree.
+        String sessionNamePart = TextUtils.isEmpty(name) && TextUtils.isEmpty(sessionTitle)
+            ? SessionTabs.name(sessionAtRow) : (TextUtils.isEmpty(name) ? "" : name);
         String sessionTitlePart = (TextUtils.isEmpty(sessionTitle) ? "" : ((sessionNamePart.isEmpty() ? "" : "\n") + sessionTitle));
 
         String fullSessionTitle = numberPart + sessionNamePart + sessionTitlePart;
