@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@android:color/darker_gray" >
-    <item>
-        <color android:color="@android:color/white" />
+    android:color="@color/neo_cyan_12">
+    <item android:left="8dp" android:right="8dp" android:top="3dp" android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <corners android:radius="12dp" />
+        </shape>
     </item>
 </ripple>
