@@ -161,7 +161,7 @@ public final class CommandPalette {
         input.setTextColor(text);
         input.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, NeoTokens.ALPHA_HINT));
         input.setBackgroundColor(Color.TRANSPARENT);
-        input.setTextSize(22);
+        input.setTextSize(17);
         input.setPadding(pad, pad, pad, pad);
         root.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -183,7 +183,7 @@ public final class CommandPalette {
                 // Category headings stay visually compact so the launcher can show more sections
                 // at once; the row still preserves a full touch target for reliable tapping.
                 int rowPadding = NeoTokens.dp(activity.getResources(),
-                    (command.category ? 2 : 13) * scheme.design.densityScale);
+                    (command.category ? 2 : 10) * scheme.design.densityScale);
                 row.setPadding(pad, rowPadding, pad, rowPadding);
                 row.setMinimumHeight(NeoTokens.dp(activity.getResources(),
                     command.category ? 40 : NeoTokens.MIN_TOUCH_TARGET_DP));
@@ -196,7 +196,7 @@ public final class CommandPalette {
                 TextView title = new TextView(activity);
                 title.setText(command.category ? (expanded ? "▾ " : "▸ ") + command.title : command.title);
                 title.setTextColor(isSelected ? accent : command.category ? scheme.accent2 : text);
-                title.setTextSize(command.category ? 9 : 18);
+                title.setTextSize(command.category ? 10 : 14);
                 title.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT,
                     command.category || isSelected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                 title.setLetterSpacing(command.category ? 0.04f : scheme.design.letterSpacing);
@@ -209,7 +209,7 @@ public final class CommandPalette {
                     TextView hint = new TextView(activity);
                     hint.setText(command.hint);
                     hint.setTextColor(accent);
-                    hint.setTextSize(command.category ? 7 : 12);
+                    hint.setTextSize(command.category ? 7 : 10);
                     hint.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
                     int h = Math.round((command.category ? 5 : 8) * density);
                     int v = Math.round((command.category ? 2 : 3) * density);
