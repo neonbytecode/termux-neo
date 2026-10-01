@@ -85,7 +85,7 @@ public final class ChromeController {
                 new ColorDrawable(surface), new ColorDrawable(accentColor)});
             if (android.os.Build.VERSION.SDK_INT >= 23) {
                 toolbar.setLayerGravity(1, Gravity.TOP);
-                toolbar.setLayerHeight(1, Math.round(1.5f * activity.getResources().getDisplayMetrics().density));
+                toolbar.setLayerHeight(1, NeoTokens.dp(activity.getResources(), NeoTokens.TOOLBAR_ACCENT_LINE_DP));
             }
             pager.setBackground(toolbar);
         }

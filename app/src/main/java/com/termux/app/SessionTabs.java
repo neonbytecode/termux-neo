@@ -91,7 +91,7 @@ public final class SessionTabs {
         if (palette != null) {
             float density = activity.getResources().getDisplayMetrics().density;
             palette.setTextColor(activity.getChromeAccent());
-            palette.setBackground(new ChamferDrawable(0, ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x88), density, 6 * density));
+            palette.setBackground(new ChamferDrawable(0, ColorUtils.setAlphaComponent(activity.getChromeAccent(), NeoTokens.ALPHA_ACCENT_LINE), density, 6 * density));
             palette.setOnClickListener(v -> CommandPalette.show(activity));
         }
 
@@ -139,18 +139,23 @@ public final class SessionTabs {
         tab.setTextSize(13);
         tab.setSingleLine(true);
         tab.setGravity(Gravity.CENTER);
-        int h = Math.round(12 * density), v = Math.round(6 * density);
+        int h = NeoTokens.dp(activity.getResources(), NeoTokens.TAB_HORIZONTAL_PADDING_DP);
+        int v = NeoTokens.dp(activity.getResources(), NeoTokens.TAB_VERTICAL_PADDING_DP);
         tab.setPadding(h, v, h, v);
 
         tab.setAllCaps(true);
         tab.setLetterSpacing(0.08f);
         tab.setTypeface(android.graphics.Typeface.MONOSPACE, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         tab.setBackground(selected
-            ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 7 * density, 4 * density, 3 * density)
-            : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, 0x55), density, 7 * density));
+            ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_SELECTED_TAB), accent, density,
+                NeoTokens.TAB_CHAMFER_DP * density, NeoTokens.TAB_INNER_CHAMFER_DP * density,
+                NeoTokens.TAB_ACCENT_CHAMFER_DP * density)
+            : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_TAB_BORDER), density,
+                NeoTokens.TAB_CHAMFER_DP * density));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(Math.round(4 * density), 0, Math.round(4 * density), 0);
+        int margin = NeoTokens.dp(activity.getResources(), NeoTokens.TAB_MARGIN_DP);
+        params.setMargins(margin, 0, margin, 0);
         tab.setLayoutParams(params);
         return tab;
     }

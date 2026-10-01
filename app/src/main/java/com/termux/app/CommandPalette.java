@@ -75,7 +75,7 @@ public final class CommandPalette {
         final int text = activity.getChromeText();
         final int accent = activity.getChromeAccent();
         final float density = activity.getResources().getDisplayMetrics().density;
-        final int pad = Math.round(14 * density);
+        final int pad = NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_PADDING_DP);
         final int[] selected = {0};
 
         final Dialog dialog = new Dialog(activity);
@@ -83,8 +83,9 @@ public final class CommandPalette {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(pad, pad, pad, Math.round(8 * density));
-        root.setBackground(new ChamferDrawable(surface, accent, 1.5f * density, 18 * density, 8 * density, 3 * density));
+        root.setPadding(pad, pad, pad, NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_BOTTOM_PADDING_DP));
+        root.setBackground(new ChamferDrawable(surface, accent, NeoTokens.TOOLBAR_ACCENT_LINE_DP * density,
+            NeoTokens.PALETTE_CHAMFER_DP * density, NeoTokens.PALETTE_ROW_CHAMFER_DP * density, 3 * density));
 
         final EditText input = new EditText(activity);
         input.setHint("> TYPE A COMMAND");
@@ -92,7 +93,7 @@ public final class CommandPalette {
         input.setSingleLine(true);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setTextColor(text);
-        input.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, 0x80));
+        input.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, NeoTokens.ALPHA_HINT));
         input.setBackgroundColor(Color.TRANSPARENT);
         input.setTextSize(22);
         input.setPadding(pad, pad, pad, pad);
@@ -111,12 +112,13 @@ public final class CommandPalette {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(pad, Math.round(13 * density), pad, Math.round(13 * density));
+                int rowPadding = NeoTokens.dp(activity.getResources(), 13);
+                row.setPadding(pad, rowPadding, pad, rowPadding);
                 Command command = getItem(position);
                 boolean isSelected = position == selected[0];
                 if (isSelected) {
-                    row.setBackground(new ChamferDrawable(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x2e),
-                        accent, density, 8 * density));
+                    row.setBackground(new ChamferDrawable(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_SELECTED_ROW),
+                        accent, density, NeoTokens.PALETTE_ROW_CHAMFER_DP * density));
                 }
 
                 TextView title = new TextView(activity);
@@ -135,7 +137,8 @@ public final class CommandPalette {
                     hint.setTypeface(android.graphics.Typeface.MONOSPACE);
                     int h = Math.round(8 * density), v = Math.round(3 * density);
                     hint.setPadding(h, v, h, v);
-                    hint.setBackground(new ChamferDrawable(0, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x88), density, 4 * density));
+                    hint.setBackground(new ChamferDrawable(0, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_ACCENT_LINE), density,
+                        NeoTokens.PALETTE_HINT_CHAMFER_DP * density));
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     lp.setMarginStart(Math.round(10 * density));
                     row.addView(hint, lp);
@@ -149,7 +152,7 @@ public final class CommandPalette {
 
         // Footer: result count on the left, key hints on the right.
         final TextView footer = new TextView(activity);
-        footer.setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, 0xa0));
+        footer.setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, NeoTokens.ALPHA_FOOTER));
         footer.setTextSize(11);
         footer.setTypeface(android.graphics.Typeface.MONOSPACE);
         footer.setPadding(pad, Math.round(8 * density), pad, 0);
@@ -197,8 +200,8 @@ public final class CommandPalette {
             android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
             int width = Math.min(Math.round(metrics.widthPixels * 0.96f), Math.round(MAX_PANEL_WIDTH_DP * density));
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            final int topOffset = Math.round(40 * density);
-            final int bottomGap = Math.round(8 * density);
+            final int topOffset = NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_TOP_OFFSET_DP);
+            final int bottomGap = NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_BOTTOM_GAP_DP);
             final int maxHeight = Math.round(metrics.heightPixels * 0.78f);
             window.setLayout(width, maxHeight);
             window.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
