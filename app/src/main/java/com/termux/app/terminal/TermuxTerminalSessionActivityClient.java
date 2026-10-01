@@ -561,6 +561,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 session.getEmulator().mColors.reset();
             }
             updateBackgroundColor();
+            mActivity.applyChromeColors();
 
             final Typeface newTypeface = (fontFile.exists() && fontFile.length() > 0) ? Typeface.createFromFile(fontFile) : Typeface.MONOSPACE;
             mActivity.getTerminalView().setTypeface(newTypeface);

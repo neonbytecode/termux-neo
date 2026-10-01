@@ -57,13 +57,7 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
             return sessionRowView;
         }
 
-        boolean shouldEnableDarkTheme = ThemeUtils.shouldEnableDarkTheme(mActivity, NightMode.getAppNightMode().getName());
-
-        if (shouldEnableDarkTheme) {
-            sessionTitleView.setBackground(
-                ContextCompat.getDrawable(mActivity, R.drawable.session_background_black_selected)
-            );
-        }
+        sessionTitleView.setBackground(buildRowBackground(mActivity.getChromeAccent()));
 
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
@@ -86,10 +80,32 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         } else {
             sessionTitleView.setPaintFlags(sessionTitleView.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         }
-        int defaultColor = ContextCompat.getColor(mActivity, R.color.neo_text);
-        int color = sessionRunning || sessionAtRow.getExitStatus() == 0 ? defaultColor : ContextCompat.getColor(mActivity, R.color.neo_error);
+        int defaultColor = mActivity.getChromeText();
+        int color = sessionRunning || sessionAtRow.getExitStatus() == 0 ? defaultColor : mActivity.getChromeError();
         sessionTitleView.setTextColor(color);
         return sessionRowView;
+    }
+
+    /** Rounded row background: tinted accent outline when selected, plain ripple otherwise. */
+    private android.graphics.drawable.Drawable buildRowBackground(int accent) {
+        float density = mActivity.getResources().getDisplayMetrics().density;
+        int inset = Math.round(8 * density), vInset = Math.round(3 * density);
+
+        android.graphics.drawable.GradientDrawable selected = new android.graphics.drawable.GradientDrawable();
+        selected.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x24));
+        selected.setStroke(Math.round(density), accent);
+        selected.setCornerRadius(12 * density);
+
+        android.graphics.drawable.GradientDrawable idle = new android.graphics.drawable.GradientDrawable();
+        idle.setColor(android.graphics.Color.TRANSPARENT);
+        idle.setCornerRadius(12 * density);
+
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_activated},
+            new android.graphics.drawable.InsetDrawable(selected, inset, vInset, inset, vInset));
+        states.addState(new int[]{},
+            new android.graphics.drawable.InsetDrawable(idle, inset, vInset, inset, vInset));
+        return states;
     }
 
     @Override

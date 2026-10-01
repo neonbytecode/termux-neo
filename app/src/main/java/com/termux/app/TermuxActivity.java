@@ -849,6 +849,88 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
     public void setExtraKeysView(ExtraKeysView extraKeysView) {
         mExtraKeysView = extraKeysView;
+        applyChromeColors();
+    }
+
+    /** Chrome (non-terminal UI) colors, derived from the chosen terminal theme or the app palette. */
+    private int mChromeText, mChromeAccent, mChromeError;
+
+    public int getChromeText() { return mChromeText != 0 ? mChromeText : androidx.core.content.ContextCompat.getColor(this, R.color.neo_text); }
+    public int getChromeAccent() { return mChromeAccent != 0 ? mChromeAccent : androidx.core.content.ContextCompat.getColor(this, R.color.neo_accent); }
+    public int getChromeError() { return mChromeError != 0 ? mChromeError : androidx.core.content.ContextCompat.getColor(this, R.color.neo_error); }
+
+    private static int blend(int from, int to, float amount) {
+        return androidx.core.graphics.ColorUtils.blendARGB(from, to, amount);
+    }
+
+    /**
+     * Color the drawer, extra keys bar, system bars and session list from the chosen terminal theme
+     * so the whole app matches it. With "Auto" the light/dark app palette from resources is used.
+     */
+    public void applyChromeColors() {
+        if (mTermuxTerminalSessionActivityClient == null) return;
+        int[] theme = com.termux.terminal.TerminalThemes.colorsFor(mTermuxTerminalSessionActivityClient.getSavedThemeName());
+        int bg, surface, raised, text, accent, accent2, error;
+        if (theme == null) {
+            bg = androidx.core.content.ContextCompat.getColor(this, R.color.neo_bg);
+            surface = androidx.core.content.ContextCompat.getColor(this, R.color.neo_surface);
+            raised = androidx.core.content.ContextCompat.getColor(this, R.color.neo_surface_raised);
+            text = androidx.core.content.ContextCompat.getColor(this, R.color.neo_text);
+            accent = androidx.core.content.ContextCompat.getColor(this, R.color.neo_accent);
+            accent2 = androidx.core.content.ContextCompat.getColor(this, R.color.neo_accent2);
+            error = androidx.core.content.ContextCompat.getColor(this, R.color.neo_error);
+            mChromeText = mChromeAccent = mChromeError = 0;
+        } else {
+            bg = theme[17];
+            text = theme[16];
+            surface = blend(bg, text, 0.07f);
+            raised = blend(bg, text, 0.14f);
+            accent = theme[4];
+            accent2 = theme[5];
+            error = theme[1];
+            mChromeText = text;
+            mChromeAccent = accent;
+            mChromeError = error;
+        }
+        boolean lightBg = com.termux.terminal.TerminalColors.getPerceivedBrightnessOfColor(bg) >= 130;
+
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+        androidx.core.view.WindowInsetsControllerCompat controller =
+            androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(lightBg);
+        controller.setAppearanceLightNavigationBars(lightBg);
+
+        View drawer = findViewById(R.id.left_drawer);
+        if (drawer != null) drawer.setBackgroundColor(surface);
+        android.widget.ImageButton settings = findViewById(R.id.settings_button);
+        if (settings != null) settings.setColorFilter(accent);
+        for (int id : new int[]{R.id.toggle_keyboard_button, R.id.new_session_button}) {
+            android.widget.Button button = findViewById(id);
+            if (button != null) button.setTextColor(accent);
+        }
+
+        View pager = findViewById(R.id.terminal_toolbar_view_pager);
+        if (pager != null) {
+            android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{
+                    new android.graphics.drawable.ColorDrawable(surface),
+                    new android.graphics.drawable.ColorDrawable(accent)});
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                layers.setLayerGravity(1, android.view.Gravity.TOP);
+                layers.setLayerHeight(1, Math.round(1.5f * getResources().getDisplayMetrics().density));
+            }
+            pager.setBackground(layers);
+        }
+
+        if (mExtraKeysView != null) {
+            mExtraKeysView.setButtonColors(text, accent2, surface, raised);
+            if (mTermuxTerminalExtraKeys != null && mTermuxTerminalExtraKeys.getExtraKeysInfo() != null)
+                mExtraKeysView.reload(mTermuxTerminalExtraKeys.getExtraKeysInfo(), mTerminalToolbarDefaultHeight);
+        }
+
+        if (mTermuxSessionListViewController != null)
+            mTermuxSessionListViewController.notifyDataSetChanged();
     }
 
     public DrawerLayout getDrawer() {
