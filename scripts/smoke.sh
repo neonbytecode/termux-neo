@@ -32,8 +32,9 @@ esac
 cd "$(dirname "$0")/.."
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 ADB="$ANDROID_HOME/platform-tools/adb"
-APK="app/build/outputs/apk/debug/termux-app_apt-android-7-debug_arm64-v8a.apk"
+APK_DIR="app/build/outputs/apk/debug"
 PKG="com.termux"
+APK=""
 mkdir -p "$OUT"
 
 adb() { "$ADB" -s "$SERIAL" "$@"; }
@@ -41,6 +42,27 @@ step() { printf '\n== %s\n' "$*"; }
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
 "$ADB" devices | grep -q "^$SERIAL[[:space:]]*device" || fail "$SERIAL is not connected (start the emulator first)"
+
+# Pick the APK matching the device ABI. The app ships native binaries (bootstrap, ncurses, curl),
+# so an APK built for another ABI installs fine and then fails to exec anything.
+pick_apk() {
+  local abi apk
+  abi="$(adb shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
+  [ -n "$abi" ] || abi=arm64-v8a
+  case "$abi" in
+    x86_64) abi=x86_64 ;;
+    x86) abi=x86 ;;
+    armeabi-v7a) abi=armeabi-v7a ;;
+    *) abi=arm64-v8a ;;
+  esac
+  for apk in "$APK_DIR"/*"_$abi.apk"; do
+    if [ -f "$apk" ]; then APK="$apk"; echo "  using $(basename "$apk") for abi $abi"; return 0; fi
+  done
+  for apk in "$APK_DIR"/*_universal.apk; do
+    if [ -f "$apk" ]; then APK="$apk"; echo "  no $abi build, falling back to $(basename "$apk")"; return 0; fi
+  done
+  return 1
+}
 
 if [ "$BUILD" = 1 ]; then
   step "build"
@@ -53,7 +75,8 @@ if [ "$BUILD" = 1 ]; then
   export ANDROID_HOME
   ./gradlew assembleDebug --console=plain -q
 fi
-[ -f "$APK" ] || fail "missing $APK (run without --no-build)"
+pick_apk || fail "no APK in $APK_DIR (run without --no-build)"
+[ -f "$APK" ] || fail "missing $APK"
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "  saved $OUT/$1.png"; }
 

@@ -77,12 +77,14 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          arch: arm64-v8a
+          # x86_64, not arm64: GitHub's ubuntu runners are x86_64 with KVM, and an arm64 guest
+          # would need full emulation. A local arm64 Mac emulator is fine, CI is not.
+          arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           # Keycombination (used for the palette and drawer shortcuts) needs API 31+.
-          script: scripts/smoke.sh --no-build
+          script: scripts/smoke.sh --no-build --serial emulator-5554
 
       - name: Upload screenshots
         if: always()
