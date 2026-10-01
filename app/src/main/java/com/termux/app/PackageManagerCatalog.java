@@ -147,7 +147,10 @@ public final class PackageManagerCatalog {
         new PackageTool("Shell · Bat pager", "bat", "bat"),
         new PackageTool("System · Fastfetch", "fastfetch", "fastfetch"),
         new PackageTool("System · Disk usage browser", "ncdu", "ncdu"),
-        new PackageTool("Network · Nmap", "nmap", "nmap", "ncat"),
+        // nmap ships its own netcat as netcat-nmap and adds nping. There is no "ncat" binary in
+        // this package, and none anywhere else either: netcat-openbsd installs only
+        // netcat-openbsd, so a row promising ncat would name a command that cannot exist.
+        new PackageTool("Network · Nmap", "nmap", "nmap", "nping", "netcat-nmap"),
         new PackageTool("Network · Inetutils", "inetutils", "ftp", "telnet", "ping"),
         new PackageTool("Network · Net-tools", "net-tools", "ifconfig", "netstat"),
         new PackageTool("Network · IP route tools", "iproute2", "ip"),
@@ -218,6 +221,8 @@ public final class PackageManagerCatalog {
     static {
         COMMAND_ALIASES.put("nc", "netcat-openbsd");
         COMMAND_ALIASES.put("netcat", "netcat-openbsd");
+        // ncat is nmap's netcat elsewhere, which Termux names netcat-nmap.
+        COMMAND_ALIASES.put("ncat", "nmap");
         COMMAND_ALIASES.put("objdump", "binutils");
         COMMAND_ALIASES.put("readelf", "binutils");
         COMMAND_ALIASES.put("addr2line", "binutils");

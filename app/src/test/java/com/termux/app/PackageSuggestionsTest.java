@@ -122,4 +122,30 @@ public class PackageSuggestionsTest {
                 tool.commands.contains("nc"));
         }
     }
+
+    @Test
+    public void nmapListsTheBinariesItsPackageShips() {
+        // Read out of nmap_7.991_aarch64.deb. It brings nping and its own netcat, named
+        // netcat-nmap. "ncat" is what nmap calls that binary on other systems, and it is not a
+        // file in this package, so the row must not advertise it.
+        String[] real = {"nmap", "nping", "netcat-nmap"};
+        List<String> claimed = null;
+        for (PackageManagerCatalog.PackageTool tool : PackageManagerCatalog.tools()) {
+            if (tool.packageNames.equals("nmap")) claimed = tool.commands;
+        }
+        assertNotNull("nmap should be cataloged", claimed);
+        assertEquals(Arrays.asList(real), claimed);
+        assertFalse("nmap does not install a binary called ncat", claimed.contains("ncat"));
+    }
+
+    @Test
+    public void netcatOpenbsdInstallsExactlyOneBinary() {
+        // Verified against netcat-openbsd_1.238-1-2_aarch64.deb: it ships no nc and no ncat, which
+        // is why both are handled as aliases rather than as real entries.
+        for (PackageManagerCatalog.PackageTool tool : PackageManagerCatalog.tools()) {
+            if (!tool.packageNames.equals("netcat-openbsd")) continue;
+            assertEquals(Arrays.asList("netcat-openbsd"), tool.commands);
+        }
+        assertEquals("nmap", PackageManagerCatalog.packageForCommand("ncat"));
+    }
 }
