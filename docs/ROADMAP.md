@@ -1,5 +1,7 @@
 # Termux Neo roadmap, Oct 2026 – Dec 2027
 
+The detailed implementation backlog is maintained in [`NEON_ROADMAP_25_TASKS.md`](NEON_ROADMAP_25_TASKS.md).
+
 ## Context
 
 Termux Neo is a private fork of `termux/termux-app` (repo `neonbytecode/termux-neo`, branch `neo/main`).
