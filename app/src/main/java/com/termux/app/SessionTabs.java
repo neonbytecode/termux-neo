@@ -34,13 +34,14 @@ public final class SessionTabs {
     public static void update(final TermuxActivity activity) {
         HorizontalScrollView scroll = activity.findViewById(R.id.session_tabs_scroll);
         LinearLayout tabs = activity.findViewById(R.id.session_tabs);
-        if (scroll == null || tabs == null) return;
+        View bar = activity.findViewById(R.id.session_tabs_bar);
+        if (scroll == null || tabs == null || bar == null) return;
 
         TermuxService service = activity.getTermuxService();
         List<TermuxSession> sessions = service == null ? null : service.getTermuxSessions();
-        if (sessions == null || sessions.size() < 2) {
-            scroll.setVisibility(View.GONE);
+        if (sessions == null || sessions.isEmpty()) {
             tabs.removeAllViews();
+            updateStatus(activity);
             return;
         }
 
@@ -50,7 +51,7 @@ public final class SessionTabs {
         final int accent = activity.getChromeAccent();
         final float density = activity.getResources().getDisplayMetrics().density;
 
-        scroll.setBackgroundColor(activity.getChromeSurface());
+        bar.setBackgroundColor(activity.getChromeSurface());
         tabs.removeAllViews();
         View selectedTab = null;
 
@@ -71,9 +72,56 @@ public final class SessionTabs {
         add.setOnClickListener(v -> client.addNewSession(false, null));
         tabs.addView(add);
 
-        scroll.setVisibility(View.VISIBLE);
+        updateStatus(activity);
         final View toReveal = selectedTab;
         if (toReveal != null) scroll.post(() -> scroll.smoothScrollTo(Math.max(0, toReveal.getLeft() - toReveal.getWidth()), 0));
+    }
+
+    private static final long STATUS_INTERVAL_MS = 30_000L;
+
+    private static final java.util.WeakHashMap<TextView, Runnable> TICKERS = new java.util.WeakHashMap<>();
+
+    /** Refresh the clock and battery text now, and keep refreshing it until {@link #stopStatus}. */
+    public static void updateStatus(final TermuxActivity activity) {
+        final TextView status = activity.findViewById(R.id.session_status);
+        if (status == null) return;
+        status.setTextColor(activity.getChromeAccent());
+
+        Runnable previous = TICKERS.remove(status);
+        if (previous != null) status.removeCallbacks(previous);
+
+        Runnable tick = new Runnable() {
+            @Override
+            public void run() {
+                status.setText(currentStatus(activity));
+                status.postDelayed(this, STATUS_INTERVAL_MS);
+            }
+        };
+        TICKERS.put(status, tick);
+        tick.run();
+    }
+
+    public static void stopStatus(TermuxActivity activity) {
+        TextView status = activity.findViewById(R.id.session_status);
+        if (status == null) return;
+        Runnable tick = TICKERS.remove(status);
+        if (tick != null) status.removeCallbacks(tick);
+    }
+
+    private static String currentStatus(TermuxActivity activity) {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        android.content.Intent battery = activity.registerReceiver(null,
+            new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        int percent = -1;
+        boolean charging = false;
+        if (battery != null) {
+            percent = StatusText.percent(battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1),
+                battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1));
+            int state = battery.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+            charging = state == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                || state == android.os.BatteryManager.BATTERY_STATUS_FULL;
+        }
+        return StatusText.format(now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), percent, charging);
     }
 
     private static TextView newTab(TermuxActivity activity, String label, int color, boolean selected, int accent, float density) {
@@ -90,7 +138,7 @@ public final class SessionTabs {
         tab.setLetterSpacing(0.08f);
         tab.setTypeface(android.graphics.Typeface.MONOSPACE, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         tab.setBackground(selected
-            ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 7 * density)
+            ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 7 * density, 4 * density, 3 * density)
             : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, 0x55), density, 7 * density));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

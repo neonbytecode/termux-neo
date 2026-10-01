@@ -8,15 +8,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /**
- * Opt-in neon shell prompt. Adds or removes a clearly marked block in ~/.bashrc; nothing outside
+ * Opt-in neon shell prompt and welcome banner. Adds or removes a clearly marked block in ~/.bashrc; nothing outside
  * the markers is touched, and the prompt uses the 16 ANSI colors so it follows the chosen theme.
  */
 public final class NeonPrompt {
 
     static final String BEGIN = "# >>> termux-neo prompt >>>";
     static final String END = "# <<< termux-neo prompt <<<";
+    /** Banner plus a prompt in ANSI colors (yellow, cyan), so it follows the chosen theme. */
     static final String BLOCK = BEGIN + "\n"
-        + "PS1='\\[\\e[36m\\]\\w\\[\\e[0m\\] \\[\\e[35m\\]❯\\[\\e[0m\\] '\n"
+        + "printf '\\033[33m\u258c\\033[0m \\033[36mTERMUX NEO\\033[0m \\033[2m// shell online\\033[0m\\n'\n"
+        + "PS1='\\[\\e[36m\\]\\w\\[\\e[0m\\] \\[\\e[33m\\]\u276f\\[\\e[0m\\] '\n"
         + END + "\n";
 
     private NeonPrompt() {}

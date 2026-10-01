@@ -12,9 +12,18 @@ public final class TerminalThemes {
         public final String name;
         /** 16 ANSI colors, then foreground, background and cursor. */
         public final int[] colors;
+        /** Optional UI accent colors (0xAARRGGBB). 0 means "derive from the palette". */
+        public final int accent;
+        public final int accent2;
 
         Theme(String name, int[] ansi, int fg, int bg, int cursor) {
+            this(name, ansi, fg, bg, cursor, 0, 0);
+        }
+
+        Theme(String name, int[] ansi, int fg, int bg, int cursor, int accent, int accent2) {
             this.name = name;
+            this.accent = accent == 0 ? 0 : 0xff000000 | accent;
+            this.accent2 = accent2 == 0 ? 0 : 0xff000000 | accent2;
             this.colors = new int[19];
             for (int i = 0; i < 16; i++) colors[i] = 0xff000000 | ansi[i];
             colors[16] = 0xff000000 | fg;
@@ -24,6 +33,10 @@ public final class TerminalThemes {
     }
 
     public static final Theme[] THEMES = {
+        new Theme("Cyberpunk 2077",
+            new int[]{0x14141c, 0xff003c, 0x00ff9f, 0xfcee0a, 0x00a8ff, 0xff2bd6, 0x00f0ff, 0xd8d6c4,
+                0x4a4a5c, 0xff4d6d, 0x5cffb8, 0xfff55c, 0x4dc3ff, 0xff6be8, 0x6bf7ff, 0xffffff},
+            0xf2f0dc, 0x08080d, 0xfcee0a, 0xfcee0a, 0x00f0ff),
         new Theme("Tokyo Night",
             new int[]{0x15161e, 0xf7768e, 0x9ece6a, 0xe0af68, 0x7aa2f7, 0xbb9af7, 0x7dcfff, 0xa9b1d6,
                 0x414868, 0xf7768e, 0x9ece6a, 0xe0af68, 0x7aa2f7, 0xbb9af7, 0x7dcfff, 0xc0caf5},
@@ -62,6 +75,15 @@ public final class TerminalThemes {
         names[0] = AUTO;
         for (int i = 0; i < THEMES.length; i++) names[i + 1] = THEMES[i].name;
         return names;
+    }
+
+    /** The named theme, or null for {@link #AUTO} or an unknown name. */
+    public static Theme find(String name) {
+        if (name == null) return null;
+        for (Theme theme : THEMES) {
+            if (theme.name.equals(name)) return theme;
+        }
+        return null;
     }
 
     /** The 19 colors of the named theme, or null for {@link #AUTO} or an unknown name. */

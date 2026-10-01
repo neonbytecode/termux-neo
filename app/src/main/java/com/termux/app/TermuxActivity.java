@@ -285,6 +285,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onStart();
 
         Logger.logDebug(LOG_TAG, "onStart");
+        SessionTabs.updateStatus(this);
 
         if (mIsInvalidState) return;
 
@@ -328,6 +329,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onStop();
 
         Logger.logDebug(LOG_TAG, "onStop");
+        SessionTabs.stopStatus(this);
 
         if (mIsInvalidState) return;
 
@@ -891,8 +893,10 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             text = theme[16];
             surface = blend(bg, text, 0.07f);
             raised = blend(bg, text, 0.14f);
-            accent = theme[4];
-            accent2 = theme[5];
+            com.termux.terminal.TerminalThemes.Theme named =
+                com.termux.terminal.TerminalThemes.find(mTermuxTerminalSessionActivityClient.getSavedThemeName());
+            accent = named != null && named.accent != 0 ? named.accent : theme[4];
+            accent2 = named != null && named.accent2 != 0 ? named.accent2 : theme[5];
             error = theme[1];
             mChromeText = text;
             mChromeAccent = accent;

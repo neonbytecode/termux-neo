@@ -80,7 +80,7 @@ public final class CommandPalette {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(12 * density);
         root.setPadding(pad, pad, pad, pad);
-        root.setBackground(new ChamferDrawable(surface, accent, 1.5f * density, 16 * density));
+        root.setBackground(new ChamferDrawable(surface, accent, 1.5f * density, 16 * density, 6 * density, 3 * density));
 
         final EditText input = new EditText(activity);
         input.setHint("> TYPE A COMMAND");

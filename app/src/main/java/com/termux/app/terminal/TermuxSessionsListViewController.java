@@ -92,7 +92,7 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         int inset = Math.round(8 * density), vInset = Math.round(3 * density);
 
         android.graphics.drawable.Drawable selected = new com.termux.app.ChamferDrawable(
-            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 9 * density);
+            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 9 * density, 4 * density, 3 * density);
         android.graphics.drawable.Drawable idle = new com.termux.app.ChamferDrawable(
             0, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x33), density, 9 * density);
 
