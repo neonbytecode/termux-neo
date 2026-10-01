@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cyberpunk dark neon. -->
+    <color name="neo_bg">#FF0A0612</color>
+    <color name="neo_surface">#FF120B1F</color>
+    <color name="neo_surface_raised">#FF1C1033</color>
+    <color name="neo_outline">#FF3A2466</color>
+    <color name="neo_text">#FFE6E1FF</color>
+    <color name="neo_text_dim">#FF8A7FB8</color>
+    <color name="neo_accent">#FF00F0FF</color>
+    <color name="neo_accent2">#FFFF2BD6</color>
+    <color name="neo_accent_12">#2400F0FF</color>
+    <color name="neo_error">#FFFF3860</color>
+</resources>

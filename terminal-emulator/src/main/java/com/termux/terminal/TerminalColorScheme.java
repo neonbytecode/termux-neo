@@ -11,25 +11,25 @@ import java.util.Properties;
  */
 public final class TerminalColorScheme {
 
-    /** http://upload.wikimedia.org/wikipedia/en/1/15/Xterm_256color_chart.svg, with a neon night palette (Tokyo Night based). */
+    /** http://upload.wikimedia.org/wikipedia/en/1/15/Xterm_256color_chart.svg, with a cyberpunk neon palette for dark mode. */
     private static final int[] DEFAULT_COLORSCHEME = {
         // 16 original colors. First 8 are dim.
-        0xff15161e, // dim black
-        0xfff7768e, // dim red
-        0xff9ece6a, // dim green
-        0xffe0af68, // dim yellow
-        0xff7aa2f7, // dim blue
-        0xffbb9af7, // dim magenta
-        0xff2ac3de, // dim cyan
-        0xffa9b1d6, // dim white
-        0xff414868, // bright black
-        0xffff899d, // bright red
-        0xff9fe044, // bright green
-        0xfffaba4a, // bright yellow
-        0xff8db0ff, // bright blue
-        0xffc7a9ff, // bright magenta
-        0xff0db9d7, // bright cyan
-        0xffc0caf5, // bright white
+        0xff120b1f, // dim black
+        0xffff3860, // dim red
+        0xff39ff88, // dim green
+        0xfffcee0a, // dim yellow
+        0xff4d7cff, // dim blue
+        0xffff2bd6, // dim magenta
+        0xff00f0ff, // dim cyan
+        0xffd8d0f5, // dim white
+        0xff4a3a7a, // bright black
+        0xffff6b8b, // bright red
+        0xff7cffb0, // bright green
+        0xfffff56b, // bright yellow
+        0xff7fa2ff, // bright blue
+        0xffff7bea, // bright magenta
+        0xff6bf7ff, // bright cyan
+        0xffffffff, // bright white
 
         // 216 color cube, six shades of each color:
         0xff000000, 0xff00005f, 0xff000087, 0xff0000af, 0xff0000d7, 0xff0000ff, 0xff005f00, 0xff005f5f, 0xff005f87, 0xff005faf, 0xff005fd7, 0xff005fff,
@@ -56,7 +56,30 @@ public final class TerminalColorScheme {
         0xff808080, 0xff8a8a8a, 0xff949494, 0xff9e9e9e, 0xffa8a8a8, 0xffb2b2b2, 0xffbcbcbc, 0xffc6c6c6, 0xffd0d0d0, 0xffdadada, 0xffe4e4e4, 0xffeeeeee,
 
         // COLOR_INDEX_DEFAULT_FOREGROUND, COLOR_INDEX_DEFAULT_BACKGROUND and COLOR_INDEX_DEFAULT_CURSOR:
-        0xffc0caf5, 0xff0d0e14, 0xff00e5ff};
+        0xffe6e1ff, 0xff0a0612, 0xff00f0ff};
+
+    /** Modern light palette: the 16 ANSI colors, then foreground, background and cursor. */
+    private static final int[] LIGHT_COLORS = {
+        0xff24233a, // dim black
+        0xffd7263d, // dim red
+        0xff12906b, // dim green
+        0xffb7791f, // dim yellow
+        0xff3b5bdb, // dim blue
+        0xffae3ec9, // dim magenta
+        0xff0c8599, // dim cyan
+        0xffcfd2e0, // dim white
+        0xff5c5f7a, // bright black
+        0xffe8556b, // bright red
+        0xff25b27f, // bright green
+        0xffd9971f, // bright yellow
+        0xff5c7cfa, // bright blue
+        0xffc05ddb, // bright magenta
+        0xff22a6b8, // bright cyan
+        0xff8b8fa8, // bright white,
+        0xff24233a, 0xfffafafc, 0xff4f46e5};
+
+    /** When true, {@link #reset()} uses the light palette instead of the dark default. Set by the app from the active theme. */
+    public static volatile boolean sUseLightDefaults = false;
 
     public final int[] mDefaultColors = new int[TextStyle.NUM_INDEXED_COLORS];
 
@@ -66,6 +89,12 @@ public final class TerminalColorScheme {
 
     private void reset() {
         System.arraycopy(DEFAULT_COLORSCHEME, 0, mDefaultColors, 0, TextStyle.NUM_INDEXED_COLORS);
+        if (sUseLightDefaults) {
+            System.arraycopy(LIGHT_COLORS, 0, mDefaultColors, 0, 16);
+            mDefaultColors[TextStyle.COLOR_INDEX_FOREGROUND] = LIGHT_COLORS[16];
+            mDefaultColors[TextStyle.COLOR_INDEX_BACKGROUND] = LIGHT_COLORS[17];
+            mDefaultColors[TextStyle.COLOR_INDEX_CURSOR] = LIGHT_COLORS[18];
+        }
     }
 
     public void updateWith(Properties props) {

@@ -86,8 +86,8 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         } else {
             sessionTitleView.setPaintFlags(sessionTitleView.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         }
-        int defaultColor = shouldEnableDarkTheme ? 0xFFC0CAF5 : 0xFF1A1B26;
-        int color = sessionRunning || sessionAtRow.getExitStatus() == 0 ? defaultColor : 0xFFF7768E;
+        int defaultColor = ContextCompat.getColor(mActivity, R.color.neo_text);
+        int color = sessionRunning || sessionAtRow.getExitStatus() == 0 ? defaultColor : ContextCompat.getColor(mActivity, R.color.neo_error);
         sessionTitleView.setTextColor(color);
         return sessionRowView;
     }

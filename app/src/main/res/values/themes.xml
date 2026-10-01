@@ -18,8 +18,8 @@
     <!-- TermuxActivity DayNight NoActionBar theme. -->
     <style name="Theme.TermuxActivity.DayNight.NoActionBar" parent="Theme.TermuxApp.DayNight.NoActionBar">
         <!-- Primary brand color. -->
-        <item name="colorPrimary">@color/neo_light_accent</item>
-        <item name="colorPrimaryVariant">@color/neo_light_accent</item>
+        <item name="colorPrimary">@color/neo_accent</item>
+        <item name="colorPrimaryVariant">@color/neo_surface_raised</item>
 
         <item name="android:windowBackground">@color/neo_bg</item>
 
@@ -36,12 +36,12 @@
 
         <!-- Left drawer. -->
         <item name="buttonBarButtonStyle">@style/TermuxActivity.Drawer.ButtonBarStyle.Light</item>
-        <item name="termuxActivityDrawerBackground">@color/neo_light_bg</item>
-        <item name="termuxActivityDrawerImageTint">@color/neo_light_accent</item>
+        <item name="termuxActivityDrawerBackground">@color/neo_surface</item>
+        <item name="termuxActivityDrawerImageTint">@color/neo_accent</item>
 
         <!-- Extra keys colors. -->
         <item name="extraKeysButtonTextColor">@color/neo_text</item>
-        <item name="extraKeysButtonActiveTextColor">@color/neo_magenta</item>
+        <item name="extraKeysButtonActiveTextColor">@color/neo_accent2</item>
         <item name="extraKeysButtonBackgroundColor">@color/neo_surface</item>
         <item name="extraKeysButtonActiveBackgroundColor">@color/neo_surface_raised</item>
     </style>

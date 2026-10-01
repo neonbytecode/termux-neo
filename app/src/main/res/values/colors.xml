@@ -1,20 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Neo palette (Tokyo Night based, neon accents). -->
-    <color name="neo_bg">#FF0D0E14</color>
-    <color name="neo_surface">#FF15161E</color>
-    <color name="neo_surface_raised">#FF1F2335</color>
-    <color name="neo_outline">#FF414868</color>
-    <color name="neo_text">#FFC0CAF5</color>
-    <color name="neo_text_dim">#FF7982A9</color>
-    <color name="neo_cyan">#FF00E5FF</color>
-    <color name="neo_magenta">#FFFF2BD6</color>
-    <color name="neo_error">#FFF7768E</color>
-    <color name="neo_cyan_12">#1F00E5FF</color>
-
-    <!-- Light variant. -->
-    <color name="neo_light_bg">#FFF4F2FF</color>
-    <color name="neo_light_text">#FF1A1B26</color>
-    <color name="neo_light_accent">#FF7A2BFF</color>
-    <color name="neo_light_accent_12">#1F7A2BFF</color>
+    <!-- Neo semantic palette. Light = modern clean (indigo/pink). Dark overrides in values-night. -->
+    <color name="neo_bg">#FFFAFAFC</color>
+    <color name="neo_surface">#FFFFFFFF</color>
+    <color name="neo_surface_raised">#FFEEEFF8</color>
+    <color name="neo_outline">#FFD6D8EA</color>
+    <color name="neo_text">#FF1C1B29</color>
+    <color name="neo_text_dim">#FF6B6E8A</color>
+    <color name="neo_accent">#FF4F46E5</color>
+    <color name="neo_accent2">#FFDB2777</color>
+    <color name="neo_accent_12">#1F4F46E5</color>
+    <color name="neo_error">#FFD7263D</color>
 </resources>

@@ -7,11 +7,11 @@
     </style>
 
     <style name="TermuxActivity.Drawer.ButtonBarStyle.Light" parent="@style/Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/neo_light_accent</item>
+        <item name="android:textColor">@color/neo_accent</item>
     </style>
 
     <style name="TermuxActivity.Drawer.ButtonBarStyle.Dark" parent="@style/Widget.MaterialComponents.Button.TextButton">
-        <item name="android:textColor">@color/neo_cyan</item>
+        <item name="android:textColor">@color/neo_accent</item>
     </style>
 
 </resources>
