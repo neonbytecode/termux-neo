@@ -106,7 +106,7 @@ public final class SecurityToolsCatalog {
         new Tool(Group.ANDROID, "apktool", "Decode an APK to smali and resources", "apktool"),
         new Tool(Group.ANDROID, "jadx", "Decompile an APK to Java", "jadx"),
         new Tool(Group.ANDROID, "dex2jar", "Convert dex to jar for JVM tooling",
-            "d2j-dex2jar", "dex-tools"),
+            "d2j-dex2jar"),
         new Tool(Group.ANDROID, "binwalk", "Find and extract embedded files", "binwalk")
     ));
 
@@ -212,7 +212,6 @@ public final class SecurityToolsCatalog {
             case "apktool": return "Decode an APK";
             case "jadx": return "Decompile an APK";
             case "d2j-dex2jar": return "Convert dex to jar";
-            case "dex-tools": return "Build or patch dex files";
             default: return tool.label;
         }
     }

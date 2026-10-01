@@ -23,7 +23,8 @@ public final class AutomationCatalog {
         List<ShellAction> items = new ArrayList<>();
 
         // Cron. The crontab lives in Termux's own prefix, not the Android system one.
-        items.add(new ShellAction("Automation: Install cron", "pkg install -y cron", false));
+        // The package is cronie; "pkg install cron" fails because no package has that name.
+        items.add(new ShellAction("Automation: Install cron", "pkg install -y cronie", false));
         items.add(new ShellAction("Automation: Open the crontab", "crontab -e", false));
         items.add(new ShellAction("Automation: Show the crontab", "crontab -l", true));
         items.add(new ShellAction("Automation: Start the cron daemon", "pgrep -x crond >/dev/null || crond", true));

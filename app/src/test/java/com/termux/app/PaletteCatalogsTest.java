@@ -141,4 +141,19 @@ public class PaletteCatalogsTest {
             "pkg install"));
         assertTrue("Termux:API", TermuxApiCatalog.SEARCH_ONLY);
     }
+
+    @Test
+    public void theCronInstallNamesThePackageThatExists() {
+        // The package is cronie. "pkg install cron" fails, which is exactly what a hard-coded
+        // command string gets wrong, and it is checked here because the failure only shows up on
+        // a device with no network fallback.
+        int installs = 0;
+        for (ShellAction item : AutomationCatalog.items()) {
+            if (!item.command.startsWith("pkg install")) continue;
+            installs++;
+            assertTrue("install should name cronie: " + item.command,
+                item.command.contains("cronie"));
+        }
+        assertTrue("expected the cron install entry", installs >= 1);
+    }
 }

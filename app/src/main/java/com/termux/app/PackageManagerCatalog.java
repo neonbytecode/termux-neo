@@ -40,7 +40,7 @@ public final class PackageManagerCatalog {
         }
         switch (packageName) {
             case "jq": case "sd": case "less": case "nano": case "ripgrep": case "fd":
-            case "tree": case "unzip": case "p7zip": case "file": case "bc":
+            case "tree": case "unzip": case "7zip": case "file": case "bc":
                 return "Essentials";
             case "python": case "git": case "nodejs": case "clang": case "rust": case "golang":
             case "ruby": case "php": case "make": case "cmake": case "ninja": case "pkg-config":
@@ -88,8 +88,10 @@ public final class PackageManagerCatalog {
         new PackageTool("Nano editor", "nano", "nano"),
         new PackageTool("Process tools (procps)", "procps", "watch", "pgrep", "pkill"),
         new PackageTool("Cron scheduler", "cronie", "crontab", "crond"),
+        // termux-open is part of termux-tools, which is always installed, so it does not belong
+        // in the list of commands this package provides.
         new PackageTool("Termux:API commands", "termux-api", "termux-battery-status", "termux-clipboard-get",
-            "termux-clipboard-set", "termux-notification", "termux-share", "termux-open",
+            "termux-clipboard-set", "termux-notification", "termux-share",
             "termux-wifi-connectioninfo", "termux-wifi-scaninfo", "termux-job-scheduler"),
         new PackageTool("Proot-Distro", "proot-distro", "proot-distro"),
         // Termux packages this as netcat-openbsd and it installs a netcat-openbsd binary. There is
@@ -102,7 +104,10 @@ public final class PackageManagerCatalog {
         new PackageTool("Directory sizes and tree (tree)", "tree", "tree"),
         new PackageTool("Terminal multiplexer (tmux)", "tmux", "tmux"),
         new PackageTool("System monitor (htop)", "htop", "htop"),
-        new PackageTool("Node.js", "nodejs", "node", "npm"),
+        // npm is its own package here, only Recommended by nodejs, so it is not listed as a
+        // command nodejs provides.
+        new PackageTool("Node.js", "nodejs", "node"),
+        new PackageTool("npm packages", "npm", "npm", "npx"),
         new PackageTool("C/C++ compiler (Clang)", "clang", "clang", "clang++"),
         new PackageTool("Rust", "rust", "rustc", "cargo"),
         new PackageTool("Go", "golang", "go"),
@@ -111,7 +116,8 @@ public final class PackageManagerCatalog {
         new PackageTool("ImageMagick", "imagemagick", "convert", "magick", "identify"),
         new PackageTool("FFmpeg", "ffmpeg", "ffmpeg", "ffprobe"),
         new PackageTool("Archive tools (unzip)", "unzip", "unzip"),
-        new PackageTool("Archive tools (p7zip)", "p7zip", "7z"),
+        // The package is 7zip; p7zip was dropped and "pkg install p7zip" now fails outright.
+        new PackageTool("Archive tools (7zip)", "7zip", "7z", "7zz"),
         // Additional curated Termux-main packages. Keep these package names in sync with the
         // upstream package recipes; candidates are hidden automatically when already installed.
         new PackageTool("Build · Make", "make", "make"),
@@ -151,7 +157,8 @@ public final class PackageManagerCatalog {
         // this package, and none anywhere else either: netcat-openbsd installs only
         // netcat-openbsd, so a row promising ncat would name a command that cannot exist.
         new PackageTool("Network · Nmap", "nmap", "nmap", "nping", "netcat-nmap"),
-        new PackageTool("Network · Inetutils", "inetutils", "ftp", "telnet", "ping"),
+        // ping is a termux-tools command, not an inetutils one.
+        new PackageTool("Network · Inetutils", "inetutils", "ftp", "telnet"),
         new PackageTool("Network · Net-tools", "net-tools", "ifconfig", "netstat"),
         new PackageTool("Network · IP route tools", "iproute2", "ip"),
         new PackageTool("Network · Rclone", "rclone", "rclone"),
@@ -168,7 +175,9 @@ public final class PackageManagerCatalog {
         new PackageTool("Editor · ed", "ed", "ed"),
         new PackageTool("Build · Flex lexer", "flex", "flex"),
         new PackageTool("Build · Gettext", "gettext", "msgfmt", "msgmerge"),
-        new PackageTool("Rooted chroot-distro prerequisites", "python", "chroot-distro")
+        // chroot-distro is installed with pip, so python does not provide it as a command. The
+        // install line below is built from the label rather than from a command here.
+        new PackageTool("Rooted chroot-distro prerequisites", "python")
     ));
 
     private PackageManagerCatalog() {}

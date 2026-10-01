@@ -8,8 +8,10 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -54,7 +56,7 @@ public class PackageSuggestionsTest {
     public void suggestedPackagesAreRealTermuxRepositoryNames() {
         // Names that do not exist in the Termux repo produce a failed install every time.
         Set<String> notInRepo = new HashSet<>(Arrays.asList(
-            "ssh-tools", "scp-tools", "htop-tools", "json-tools", "7zip", "node", "python3",
+            "ssh-tools", "scp-tools", "htop-tools", "json-tools", "p7zip", "node", "python3",
             "clang-tools", "ffmpeg-tools", "chroot-distro", "termux-tools-extra"));
         for (InstalledPackages.Candidate candidate : PackageSuggestions.candidates()) {
             assertFalse("not a Termux package name: " + candidate.name,
@@ -147,5 +149,44 @@ public class PackageSuggestionsTest {
             assertEquals(Arrays.asList("netcat-openbsd"), tool.commands);
         }
         assertEquals("nmap", PackageManagerCatalog.packageForCommand("ncat"));
+    }
+
+    @Test
+    public void packagesAndCommandsMatchWhatTheRepositoryReallyHas() {
+        // All of this was read out of the repo index and the .deb files rather than recalled. A
+        // catalog written from memory gets these wrong: p7zip was dropped for 7zip, and the rest
+        // are commands that belong to a different package or to no package at all.
+        Map<String, List<String>> commands = new HashMap<>();
+        for (PackageManagerCatalog.PackageTool tool : PackageManagerCatalog.tools())
+            commands.put(tool.packageNames, tool.commands);
+
+        assertTrue("7zip is the archive package now", commands.containsKey("7zip"));
+        assertTrue(commands.get("7zip").contains("7z"));
+        assertFalse("p7zip was dropped and installing it fails", commands.containsKey("p7zip"));
+
+        assertFalse("ping comes from termux-tools",
+            commands.get("inetutils").contains("ping"));
+        assertFalse("termux-open comes from termux-tools",
+            commands.get("termux-api").contains("termux-open"));
+        assertFalse("npm is a package of its own, not a command nodejs provides",
+            commands.get("nodejs").contains("npm"));
+        assertTrue("so npm is offered on its own", commands.containsKey("npm"));
+        assertTrue(commands.get("npm").contains("npm"));
+        assertFalse("chroot-distro is pip-installed",
+            commands.containsKey("python") && commands.get("python").contains("chroot-distro"));
+    }
+
+    @Test
+    public void aToolWithNoCommandsStillRendersItsInstallLine() {
+        // The chroot-distro prerequisite has no command to its name, and its install line is
+        // built from the label instead. It must still produce a usable entry rather than a blank.
+        boolean found = false;
+        for (ShellAction item : PackageManagerCatalog.items()) {
+            if (!item.title.contains("chroot-distro")) continue;
+            found = true;
+            assertTrue("should install via pip: " + item.command,
+                item.command.contains("pip install chroot-distro"));
+        }
+        assertTrue("the chroot-distro install entry disappeared", found);
     }
 }
