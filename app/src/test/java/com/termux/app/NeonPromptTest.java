@@ -75,6 +75,16 @@ public class NeonPromptTest {
     }
 
     @Test
+    public void optInPromptBlocksEmitShellIntegrationMarkers() {
+        for (NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
+            String block = block(shell);
+            assertTrue(shell.name(), block.contains("133;A"));
+            assertTrue(shell.name(), block.contains("133;B"));
+            assertTrue(shell.name(), block.contains("133;D"));
+        }
+    }
+
+    @Test
     public void blocksAreReplacedNotDuplicatedWhenReinstalled() {
         String existing = NeonPrompt.withBlock("export A=1\n", "# >>> termux-neo prompt >>>\nold\n# <<< termux-neo prompt <<<\n");
         String updated = NeonPrompt.withBlock(existing, block(NeonPrompt.Shell.ZSH));

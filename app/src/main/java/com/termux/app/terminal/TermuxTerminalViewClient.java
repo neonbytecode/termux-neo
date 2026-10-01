@@ -8,6 +8,8 @@ import android.content.Context;
 import android.media.AudioManager;
 import android.os.Environment;
 import android.text.TextUtils;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -16,6 +18,9 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.Toast;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 
 import com.termux.R;
 import com.termux.app.TermuxActivity;
@@ -689,6 +694,61 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         transcriptText = DataUtils.getTruncatedCommandOutput(transcriptText, DataUtils.TRANSACTION_SIZE_LIMIT_IN_BYTES, false, true, false).trim();
         ShareUtils.shareText(mActivity, mActivity.getString(R.string.title_share_transcript),
             transcriptText, mActivity.getString(R.string.title_share_transcript_with));
+    }
+
+    /** Search the current transcript without injecting a command into the shell. */
+    public void showScrollbackSearch() {
+        TerminalSession session = mActivity.getCurrentSession();
+        if (session == null) return;
+        String transcript = ShellUtils.getTerminalSessionTranscriptText(session, true, true);
+        if (transcript == null) transcript = "";
+        transcript = DataUtils.getTruncatedCommandOutput(transcript,
+            DataUtils.TRANSACTION_SIZE_LIMIT_IN_BYTES, false, true, false);
+        final String source = transcript;
+
+        LinearLayout content = new LinearLayout(mActivity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(12 * mActivity.getResources().getDisplayMetrics().density);
+        content.setPadding(pad, 0, pad, 0);
+        EditText query = new EditText(mActivity);
+        query.setSingleLine(true);
+        query.setHint("Search transcript");
+        TextView results = new TextView(mActivity);
+        results.setTextIsSelectable(true);
+        results.setTypeface(android.graphics.Typeface.MONOSPACE);
+        ScrollView scroll = new ScrollView(mActivity);
+        scroll.addView(results, new android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(query, new LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.addView(scroll, new LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final String[] lines = source.split("\\r?\\n", -1);
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable editable) {
+                String needle = editable.toString().trim().toLowerCase(java.util.Locale.ROOT);
+                StringBuilder filtered = new StringBuilder();
+                int matches = 0;
+                for (String line : lines) {
+                    if (needle.isEmpty() || line.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
+                        filtered.append(line).append('\n');
+                        if (!needle.isEmpty()) matches++;
+                    }
+                }
+                results.setText(needle.isEmpty() ? filtered.toString() : matches + " matches\n\n" + filtered);
+            }
+        };
+        query.addTextChangedListener(watcher);
+        watcher.afterTextChanged(query.getText());
+        new AlertDialog.Builder(mActivity)
+            .setTitle("Search scrollback")
+            .setView(content)
+            .setPositiveButton(android.R.string.ok, null)
+            .show();
+        query.requestFocus();
     }
 
     public void shareSelectedText() {

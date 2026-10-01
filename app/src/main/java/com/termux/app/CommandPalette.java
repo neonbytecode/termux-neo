@@ -464,6 +464,11 @@ public final class CommandPalette {
         commands.add(new Command("Increase font size", "Ctrl+Alt++", () -> view.changeFontSize(true)));
         commands.add(new Command("Decrease font size", "Ctrl+Alt+-", () -> view.changeFontSize(false)));
         commands.add(new Command("Select URL", "Ctrl+Alt+U", view::showUrlSelection));
+        commands.add(new Command("Search scrollback", "search", view::showScrollbackSearch));
+        commands.add(new Command("Search command history…", "history | grep ", () -> sendText(current, "history | grep ", false)));
+        commands.add(new Command("Show installed packages", "pkg list-installed", () -> sendText(current, "pkg list-installed", true)));
+        commands.add(new Command("Search Termux packages…", "pkg search ", () -> sendText(current, "pkg search ", false)));
+        commands.add(new Command("Install a Termux package…", "pkg install ", () -> sendText(current, "pkg install ", false)));
         commands.add(new Command("Share transcript", "", view::shareSessionTranscript));
         commands.add(new Command("Toggle keep screen on", "", activity::toggleKeepScreenOn));
         if (current != null) {
@@ -486,6 +491,12 @@ public final class CommandPalette {
             for (String line : PaletteSources.parseHistory(PaletteSources.readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT)) {
                 String title = "$ " + (line.length() > 80 ? line.substring(0, 79) + "…" : line);
                 commands.add(new Command("hist:" + line, title, "history", true, false, () -> sendText(current, line, false)));
+            }
+            List<String> recentHistory = PaletteSources.parseHistory(
+                PaletteSources.readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT);
+            if (!recentHistory.isEmpty()) {
+                commands.add(new Command("Rerun last command (typed only)", "history",
+                    () -> sendText(current, recentHistory.get(0), false)));
             }
         }
         // Linux distros: proot-distro (no root) and chroot-distro (root). Risky commands are only typed.

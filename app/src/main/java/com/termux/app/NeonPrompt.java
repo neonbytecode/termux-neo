@@ -42,6 +42,8 @@ public final class NeonPrompt {
                     + "    set_color brblack; printf ' // shell online\\n'; set_color normal\n"
                     + "end\n"
                     + "function fish_prompt\n"
+                    + "    printf '\\033]133;D;%s\\007' $status\n"
+                    + "    printf '\\033]133;A\\007'\n"
                     + "    set_color cyan; printf '%s' (prompt_pwd); set_color normal; printf ' '\n"
                     + "    set_color yellow; printf '\u276f '; set_color normal\n"
                     + "end\n";
@@ -59,9 +61,24 @@ public final class NeonPrompt {
         /** Shell-specific lines, without the markers. */
         abstract String body();
 
+        /** Optional OSC 133 hooks, kept in the marked block so installation remains reversible. */
+        String integrationBlock() {
+            if (this == BASH) {
+                return "__termux_neo_prompt_command() { local status=$?; printf '\\033]133;D;%s\\007' \"$status\"; printf '\\033]133;B\\007'; printf '\\033]133;A\\007'; }\n"
+                    + "PROMPT_COMMAND=__termux_neo_prompt_command${PROMPT_COMMAND:+;$PROMPT_COMMAND}\n";
+            }
+            if (this == ZSH) {
+                return "precmd() { local status=$?; print -Pn '\\e]133;D;'$status'\\a'; print -Pn '\\e]133;A\\a'; }\n"
+                    + "preexec() { print -Pn '\\e]133;B\\a'; }\n";
+            }
+            return "function fish_preexec --on-event fish_preexec\n"
+                + "    printf '\\033]133;B\\007'\n"
+                + "end\n";
+        }
+
         /** The full marked block. */
         String block() {
-            return BEGIN + "\n" + body() + END + "\n";
+            return BEGIN + "\n" + body() + integrationBlock() + END + "\n";
         }
 
         public File file() {
