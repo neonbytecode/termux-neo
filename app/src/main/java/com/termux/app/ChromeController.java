@@ -2,6 +2,7 @@ package com.termux.app;
 
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -63,6 +64,13 @@ public final class ChromeController {
         }
 
         boolean lightBackground = TerminalColors.getPerceivedBrightnessOfColor(bg) >= 130;
+        boolean glass = NeoUiDesign.isGlass(activity);
+        int chromeSurface = glass
+            ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, accentColor, 0.16f), 0xe8)
+            : surface;
+        int chromeRaised = glass
+            ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, textColor, 0.18f), 0xf0)
+            : raised;
         activity.getWindow().setStatusBarColor(bg);
         activity.getWindow().setNavigationBarColor(bg);
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(
@@ -71,7 +79,26 @@ public final class ChromeController {
         insets.setAppearanceLightNavigationBars(lightBackground);
 
         View drawer = activity.findViewById(R.id.left_drawer);
-        if (drawer != null) drawer.setBackgroundColor(surface);
+        if (drawer != null) drawer.setBackground(glass
+            ? glassBackground(chromeSurface, accentColor, 18 * activity.getResources().getDisplayMetrics().density)
+            : new ColorDrawable(surface));
+        View commandFab = activity.findViewById(R.id.command_fab);
+        if (commandFab != null) {
+            if (glass) {
+                GradientDrawable fab = new GradientDrawable();
+                fab.setColor(ColorUtils.setAlphaComponent(accentColor, 0x40));
+                fab.setCornerRadius(28 * activity.getResources().getDisplayMetrics().density);
+                fab.setStroke(NeoTokens.dp(activity.getResources(), 1), ColorUtils.setAlphaComponent(accentColor, 0xaa));
+                commandFab.setBackground(fab);
+            } else {
+                commandFab.setBackground(new ChamferDrawable(ColorUtils.setAlphaComponent(accentColor, 0x26), accentColor,
+                    NeoTokens.dp(activity.getResources(), 1), 10 * activity.getResources().getDisplayMetrics().density));
+            }
+            if (commandFab instanceof android.widget.TextView) {
+                ((android.widget.TextView) commandFab).setTextColor(accentColor);
+            }
+            commandFab.setOnClickListener(v -> CommandPalette.show(activity));
+        }
         ImageButton settings = activity.findViewById(R.id.settings_button);
         if (settings != null) settings.setColorFilter(accentColor);
         for (int id : new int[]{R.id.toggle_keyboard_button, R.id.new_session_button}) {
@@ -82,7 +109,8 @@ public final class ChromeController {
         View pager = activity.findViewById(R.id.terminal_toolbar_view_pager);
         if (pager != null) {
             LayerDrawable toolbar = new LayerDrawable(new Drawable[]{
-                new ColorDrawable(surface), new ColorDrawable(accentColor)});
+                glass ? glassBackground(chromeSurface, accentColor, 14 * activity.getResources().getDisplayMetrics().density)
+                    : new ColorDrawable(surface), new ColorDrawable(accentColor)});
             if (android.os.Build.VERSION.SDK_INT >= 23) {
                 toolbar.setLayerGravity(1, Gravity.TOP);
                 toolbar.setLayerHeight(1, NeoTokens.dp(activity.getResources(), NeoTokens.TOOLBAR_ACCENT_LINE_DP));
@@ -91,7 +119,7 @@ public final class ChromeController {
         }
 
         if (activity.getExtraKeysView() != null) {
-            activity.getExtraKeysView().setButtonColors(textColor, accent2, surface, raised);
+            activity.getExtraKeysView().setButtonColors(textColor, accent2, chromeSurface, chromeRaised);
             if (activity.getTermuxTerminalExtraKeys() != null
                 && activity.getTermuxTerminalExtraKeys().getExtraKeysInfo() != null) {
                 activity.getExtraKeysView().reload(activity.getTermuxTerminalExtraKeys().getExtraKeysInfo(),
@@ -101,5 +129,14 @@ public final class ChromeController {
         TermuxSessionsListViewController sessions = activity.getTermuxSessionListViewController();
         if (sessions != null) sessions.notifyDataSetChanged();
         SessionTabs.update(activity);
+    }
+
+    private Drawable glassBackground(int fill, int accentColor, float radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(radius);
+        drawable.setStroke(NeoTokens.dp(activity.getResources(), 1),
+            ColorUtils.setAlphaComponent(accentColor, 0x66));
+        return drawable;
     }
 }

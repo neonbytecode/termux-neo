@@ -25,6 +25,7 @@ import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.TermuxUtils;
 import com.termux.shared.activity.media.AppCompatActivityUtils;
 import com.termux.shared.theme.NightMode;
+import com.termux.app.NeoUiDesign;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -60,6 +61,15 @@ public class SettingsActivity extends AppCompatActivity {
 
             setPreferencesFromResource(R.xml.root_preferences, rootKey);
 
+            Preference design = findPreference("neo_ui_design");
+            if (design != null) {
+                updateDesignSummary(design);
+                design.setOnPreferenceClickListener(preference -> {
+                    showDesignPicker(design);
+                    return true;
+                });
+            }
+
             new Thread() {
                 @Override
                 public void run() {
@@ -71,6 +81,71 @@ public class SettingsActivity extends AppCompatActivity {
                     configureDonatePreference(context);
                 }
             }.start();
+        }
+
+        private void updateDesignSummary(Preference preference) {
+            preference.setSummary(NeoUiDesign.current(requireContext()).label);
+        }
+
+        private void showDesignPicker(Preference preference) {
+            Context context = requireContext();
+            NeoUiDesign selected = NeoUiDesign.current(context);
+            android.widget.LinearLayout list = new android.widget.LinearLayout(context);
+            list.setOrientation(android.widget.LinearLayout.VERTICAL);
+            int pad = Math.round(18 * getResources().getDisplayMetrics().density);
+            list.setPadding(pad, 0, pad, 0);
+
+            for (NeoUiDesign design : NeoUiDesign.values()) {
+                android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setPadding(0, pad / 2, 0, pad / 2);
+
+                android.view.View swatch = new android.view.View(context);
+                android.graphics.drawable.GradientDrawable preview = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    design == NeoUiDesign.MORPHISM_GLASS
+                        ? new int[]{0xff6f78a8, 0xffd7d9e8, 0xff8b90c7}
+                        : new int[]{0xff090a12, 0xff3c2c72, 0xfffcee0a});
+                preview.setCornerRadius(14 * getResources().getDisplayMetrics().density);
+                preview.setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0x88999999);
+                swatch.setBackground(preview);
+                row.addView(swatch, new android.widget.LinearLayout.LayoutParams(
+                    Math.round(54 * getResources().getDisplayMetrics().density),
+                    Math.round(42 * getResources().getDisplayMetrics().density)));
+
+                android.widget.LinearLayout text = new android.widget.LinearLayout(context);
+                text.setOrientation(android.widget.LinearLayout.VERTICAL);
+                text.setPadding(pad, 0, 0, 0);
+                android.widget.TextView title = new android.widget.TextView(context);
+                title.setText(design.label + (design == selected ? "  ✓" : ""));
+                title.setTextSize(16);
+                android.widget.TextView description = new android.widget.TextView(context);
+                description.setText(design == NeoUiDesign.MORPHISM_GLASS
+                    ? R.string.neo_ui_design_glass_preview : R.string.neo_ui_design_neo_preview);
+                description.setTextSize(12);
+                description.setAlpha(0.72f);
+                text.addView(title);
+                text.addView(description);
+                row.addView(text, new android.widget.LinearLayout.LayoutParams(0,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                row.setOnClickListener(v -> {
+                    NeoUiDesign.set(context, design);
+                    updateDesignSummary(preference);
+                    android.widget.Toast.makeText(context, R.string.neo_ui_design_changed,
+                        android.widget.Toast.LENGTH_SHORT).show();
+                    ((android.content.DialogInterface) v.getTag()).dismiss();
+                });
+                list.addView(row);
+            }
+
+            androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(R.string.neo_ui_design_dialog_title)
+                .setView(list)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+            for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setTag(dialog);
+            dialog.show();
         }
 
         private void configureTermuxAPIPreference(@NonNull Context context) {

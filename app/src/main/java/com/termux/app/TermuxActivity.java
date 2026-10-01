@@ -252,6 +252,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         setToggleKeyboardView();
 
+        setCommandFabView();
+
         registerForContextMenu(mTerminalView);
 
         FileReceiverActivity.updateFileReceiverActivityComponentsState(this);
@@ -316,6 +318,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         if (mTermuxTerminalViewClient != null)
             mTermuxTerminalViewClient.onResume();
+
+        // Settings can change the app chrome while this activity is paused.
+        applyChromeColors();
 
         // Check if a crash happened on last run of the app or if a plugin crashed and show a
         // notification with the crash details if it did
@@ -599,6 +604,16 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         findViewById(R.id.toggle_keyboard_button).setOnLongClickListener(v -> {
             toggleTerminalToolbar();
+            return true;
+        });
+    }
+
+    private void setCommandFabView() {
+        View commandFab = findViewById(R.id.command_fab);
+        if (commandFab == null) return;
+        commandFab.setOnClickListener(v -> CommandPalette.show(this));
+        commandFab.setOnLongClickListener(v -> {
+            mTermuxTerminalSessionActivityClient.addNewSession(false, null);
             return true;
         });
     }

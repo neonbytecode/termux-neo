@@ -1,6 +1,12 @@
 <PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <Preference
+        app:key="neo_ui_design"
+        app:title="@string/neo_ui_design_title"
+        app:summary="@string/neo_ui_design_summary"
+        app:persistent="false" />
+
+    <Preference
         app:key="termux"
         app:title="@string/termux_preferences_title"
         app:summary="@string/termux_preferences_summary"
