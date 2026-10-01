@@ -1,7 +1,5 @@
 package com.termux.terminal;
 
-import android.graphics.Color;
-
 /** Current terminal colors (if different from default). */
 public final class TerminalColors {
 
@@ -85,11 +83,17 @@ public final class TerminalColors {
      * @return Returns value between 0-255.
      */
     public static int getPerceivedBrightnessOfColor(int color) {
+        // Unpacked by shifting rather than via android.graphics.Color so this stays a pure
+        // function: it is called from color logic that JVM unit tests exercise, where the
+        // android.jar stubs return 0 for everything.
+        int red = (color >> 16) & 0xff;
+        int green = (color >> 8) & 0xff;
+        int blue = color & 0xff;
         return (int)
             Math.floor(Math.sqrt(
-                Math.pow(Color.red(color), 2) * 0.241 +
-                    Math.pow(Color.green(color), 2) * 0.691 +
-                    Math.pow(Color.blue(color), 2) * 0.068
+                Math.pow(red, 2) * 0.241 +
+                    Math.pow(green, 2) * 0.691 +
+                    Math.pow(blue, 2) * 0.068
             ));
     }
 
