@@ -47,6 +47,12 @@
             app:summary="@string/neo_palette_history_summary" />
 
         <Preference
+            app:key="neo_welcome_banner_style"
+            app:persistent="false"
+            app:title="@string/neo_welcome_banner_title"
+            app:summary="@string/neo_welcome_banner_summary" />
+
+        <Preference
             app:key="neo_reset_appearance"
             app:persistent="false"
             app:title="@string/neo_reset_appearance_title"

@@ -589,8 +589,8 @@ public final class CommandPalette {
             final boolean on = NeonPrompt.isInstalled(shell);
             anyMissing |= !on;
             anyInstalled |= on;
-            commands.add(new Command((on ? "Remove" : "Install") + " neon prompt (" + shell.binary + ")", shell.displayPath(), PaletteCategory.APPEARANCE, () -> {
-                String error = NeonPrompt.setInstalled(shell, !on);
+            commands.add(new Command((on ? "Remove" : "Install") + " Neo prompt + welcome banner (" + shell.binary + ")", shell.displayPath(), PaletteCategory.APPEARANCE, () -> {
+                String error = NeonPrompt.setInstalled(shell, !on, NeoPreferences.welcomeBannerStyle(activity));
                 String done = error != null ? error
                     : (on ? "Neon prompt removed from " : "Neon prompt added to ") + shell.displayPath() + ". Open a new session."
                     + (!on && !shell.isShellInstalled() ? " Run: pkg install " + shell.binary : "");
@@ -598,10 +598,10 @@ public final class CommandPalette {
             }));
         }
         if (anyMissing) {
-            commands.add(new Command("Install neon prompt (all shells)", "bash zsh fish", PaletteCategory.APPEARANCE, () -> {
+            commands.add(new Command("Install Neo prompt + welcome banner (all shells)", "bash zsh fish", PaletteCategory.APPEARANCE, () -> {
                 StringBuilder problems = new StringBuilder();
                 for (NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
-                    String error = NeonPrompt.setInstalled(shell, true);
+                    String error = NeonPrompt.setInstalled(shell, true, NeoPreferences.welcomeBannerStyle(activity));
                     if (error != null) problems.append(shell.binary).append(": ").append(error).append(' ');
                 }
                 activity.showToast(problems.length() > 0 ? problems.toString()
@@ -609,10 +609,10 @@ public final class CommandPalette {
             }));
         }
         if (anyInstalled) {
-            commands.add(new Command("Remove neon prompt (all shells)", "bash zsh fish", PaletteCategory.APPEARANCE, () -> {
+            commands.add(new Command("Remove Neo prompt + welcome banner (all shells)", "bash zsh fish", PaletteCategory.APPEARANCE, () -> {
                 StringBuilder problems = new StringBuilder();
                 for (NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
-                    String error = NeonPrompt.setInstalled(shell, false);
+                    String error = NeonPrompt.setInstalled(shell, false, NeoPreferences.welcomeBannerStyle(activity));
                     if (error != null) problems.append(shell.binary).append(": ").append(error).append(' ');
                 }
                 activity.showToast(problems.length() > 0 ? problems.toString() : "Neon prompt removed from all shells.", true);
@@ -624,9 +624,6 @@ public final class CommandPalette {
         commands.add(new Command("Select URL", "Ctrl+Alt+U", view::showUrlSelection));
         commands.add(new Command("Search scrollback", "search", view::showScrollbackSearch));
         commands.add(new Command("Search command history…", "history | grep ", () -> sendText(current, "history | grep ", false)));
-        commands.add(new Command("Show installed packages", "pkg list-installed", () -> sendText(current, "pkg list-installed", true)));
-        commands.add(new Command("Search Termux packages…", "pkg search ", () -> sendText(current, "pkg search ", false)));
-        commands.add(new Command("Install a Termux package…", "pkg install ", () -> sendText(current, "pkg install ", false)));
         commands.add(new Command("Share transcript", "", PaletteCategory.APP, view::shareSessionTranscript));
         commands.add(new Command("Toggle keep screen on", "", PaletteCategory.POWER, activity::toggleKeepScreenOn));
         if (current != null) {
@@ -686,6 +683,8 @@ public final class CommandPalette {
                 commands.add(catalogCommand(item, current, PaletteCategory.REMOTE));
             for (ShellAction item : AutomationCatalog.items())
                 commands.add(catalogCommand(item, current, PaletteCategory.AUTOMATION));
+            for (ShellAction item : PackageManagerCatalog.items())
+                commands.add(catalogCommand(item, current, PaletteCategory.PACKAGES));
             for (ShellAction item : MaintenanceCatalog.items())
                 commands.add(catalogCommand(item, current, PaletteCategory.MAINTENANCE));
             // Termux:API needs the package and the companion app, which install separately.

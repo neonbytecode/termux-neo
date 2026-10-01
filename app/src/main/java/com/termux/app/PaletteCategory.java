@@ -31,6 +31,7 @@ public final class PaletteCategory {
     public static final String REMOTE = "remote";
     public static final String API = "api";
     public static final String AUTOMATION = "automation";
+    public static final String PACKAGES = "packages";
     public static final String MAINTENANCE = "maintenance";
     public static final String APP = "app";
 
@@ -48,6 +49,7 @@ public final class PaletteCategory {
         new PaletteCategory(POWER, "Power & battery"),
         new PaletteCategory(API, "Termux:API device"),
         new PaletteCategory(AUTOMATION, "Automation & scheduling"),
+        new PaletteCategory(PACKAGES, "Package manager & installs"),
         new PaletteCategory(MAINTENANCE, "Packages & maintenance"),
         new PaletteCategory(SNIPPETS, "Snippets & history"),
         new PaletteCategory(WORKSPACES, "Workspaces"),

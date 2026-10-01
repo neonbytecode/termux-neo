@@ -56,7 +56,7 @@ public class PaletteCategoryTest {
     @Test
     public void everyGroupIsPresentInDeclarationOrder() {
         List<PaletteCategory> all = PaletteCategory.all();
-        assertEquals(19, all.size());
+        assertEquals(20, all.size());
         assertEquals(PaletteCategory.SESSIONS, all.get(0).key);
         assertEquals(PaletteCategory.APP, all.get(all.size() - 1).key);
     }

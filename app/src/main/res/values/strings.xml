@@ -113,6 +113,9 @@
     <string name="neo_reduce_motion_summary">Disable tab entrance animations and other decorative motion</string>
     <string name="neo_palette_history_title">Command history ranking</string>
     <string name="neo_palette_history_summary">Remember recently used launcher commands on this device</string>
+    <string name="neo_welcome_banner_title">Terminal welcome banner</string>
+    <string name="neo_welcome_banner_summary">Choose a greeting shown by the optional Neo shell prompt</string>
+    <string name="neo_welcome_banner_dialog_title">Choose terminal welcome banner</string>
     <string name="neo_reset_appearance_title">Reset Neo appearance</string>
     <string name="neo_reset_appearance_summary">Restore the Neo design and all appearance defaults</string>
     <string name="neo_reset_appearance_confirm">Reset the interface design and appearance controls to their defaults?</string>

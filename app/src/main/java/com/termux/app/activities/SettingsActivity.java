@@ -29,6 +29,7 @@ import com.termux.app.NeoUiDesign;
 import com.termux.app.NeoPreferences;
 import com.termux.app.NeoDesignScheme;
 import com.termux.app.NeoSurfaceFactory;
+import com.termux.app.NeonPrompt;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -90,6 +91,15 @@ public class SettingsActivity extends AppCompatActivity {
             bindNeoPreference("neo_reduce_motion", value -> NeoPreferences.setReduceMotion(requireContext(), value));
             bindNeoPreference("neo_palette_history_enabled", value -> NeoPreferences.setPaletteHistoryEnabled(requireContext(), value));
 
+            Preference welcomeBanner = findPreference("neo_welcome_banner_style");
+            if (welcomeBanner != null) {
+                updateWelcomeBannerSummary(welcomeBanner);
+                welcomeBanner.setOnPreferenceClickListener(preference -> {
+                    showWelcomeBannerPicker(preference);
+                    return true;
+                });
+            }
+
             Preference design = findPreference("neo_ui_design");
             if (design != null) {
                 updateDesignSummary(design);
@@ -108,6 +118,7 @@ public class SettingsActivity extends AppCompatActivity {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                         NeoPreferences.resetAppearance(requireContext());
+                        NeonPrompt.refreshInstalled(NeonPrompt.BannerStyle.NEON);
                         requireActivity().recreate();
                     }).show();
                 return true;
@@ -138,6 +149,27 @@ public class SettingsActivity extends AppCompatActivity {
 
         private void updateDesignSummary(Preference preference) {
             preference.setSummary(NeoUiDesign.current(requireContext()).label);
+        }
+
+        private void updateWelcomeBannerSummary(Preference preference) {
+            preference.setSummary(NeoPreferences.welcomeBannerStyle(requireContext()).label);
+        }
+
+        private void showWelcomeBannerPicker(Preference preference) {
+            Context context = requireContext();
+            NeonPrompt.BannerStyle[] styles = NeonPrompt.BannerStyle.values();
+            String[] labels = new String[styles.length];
+            for (int i = 0; i < styles.length; i++) labels[i] = styles[i].label;
+            new androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle(R.string.neo_welcome_banner_dialog_title)
+                .setItems(labels, (dialog, which) -> {
+                    NeonPrompt.BannerStyle selected = styles[which];
+                    NeoPreferences.setWelcomeBannerStyle(context, selected);
+                    NeonPrompt.refreshInstalled(selected);
+                    updateWelcomeBannerSummary(preference);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
         }
 
         private void updateEffectAvailability() {

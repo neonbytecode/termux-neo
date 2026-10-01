@@ -21,25 +21,23 @@ public final class NeonPrompt {
     public enum Shell {
         BASH("bash", ".bashrc") {
             @Override
-            String body() {
-                return "printf '\\033[33m\u258c\\033[0m \\033[36mTERMUX NEO\\033[0m \\033[2m// shell online\\033[0m\\n'\n"
+            String body(BannerStyle style) {
+                return style.shellLine()
                     + "PS1='\\[\\e[36m\\]\\w\\[\\e[0m\\] \\[\\e[33m\\]\u276f\\[\\e[0m\\] '\n";
             }
         },
         ZSH("zsh", ".zshrc") {
             @Override
-            String body() {
-                return "printf '\\033[33m\u258c\\033[0m \\033[36mTERMUX NEO\\033[0m \\033[2m// shell online\\033[0m\\n'\n"
+            String body(BannerStyle style) {
+                return style.shellLine()
                     + "PROMPT='%F{cyan}%~%f %F{yellow}\u276f%f '\n";
             }
         },
         FISH("fish", ".config/fish/config.fish") {
             @Override
-            String body() {
+            String body(BannerStyle style) {
                 return "function fish_greeting\n"
-                    + "    set_color yellow; printf '\u258c'; set_color normal; printf ' '\n"
-                    + "    set_color cyan; printf 'TERMUX NEO'; set_color normal\n"
-                    + "    set_color brblack; printf ' // shell online\\n'; set_color normal\n"
+                    + "    " + style.shellLine()
                     + "end\n"
                     + "function fish_prompt\n"
                     + "    printf '\\033]133;D;%s\\007' $status\n"
@@ -59,7 +57,7 @@ public final class NeonPrompt {
         }
 
         /** Shell-specific lines, without the markers. */
-        abstract String body();
+        abstract String body(BannerStyle style);
 
         /** Optional OSC 133 hooks, kept in the marked block so installation remains reversible. */
         String integrationBlock() {
@@ -77,8 +75,12 @@ public final class NeonPrompt {
         }
 
         /** The full marked block. */
+        String block(BannerStyle style) {
+            return BEGIN + "\n" + body(style) + integrationBlock() + END + "\n";
+        }
+
         String block() {
-            return BEGIN + "\n" + body() + integrationBlock() + END + "\n";
+            return block(BannerStyle.NEON);
         }
 
         public File file() {
@@ -93,6 +95,32 @@ public final class NeonPrompt {
         /** Whether the shell itself is installed (the prompt can still be added before it is). */
         public boolean isShellInstalled() {
             return new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, binary).exists();
+        }
+    }
+
+    /** Welcome banner variants for supported shells. ANSI escapes follow the terminal palette. */
+    public enum BannerStyle {
+        MINIMAL("Minimal"), NEON("Neon"), AURORA("Aurora"), MATRIX("Matrix");
+
+        public final String label;
+
+        BannerStyle(String label) { this.label = label; }
+
+        String shellLine() {
+            switch (this) {
+                case MINIMAL:
+                    return "printf 'Welcome to Termux Neo\\nCtrl+Alt+O opens the command launcher.\\n'\n";
+                case AURORA:
+                    return "printf '\\033[35m~ ~ ~\\033[0m  \\033[36mTERMUX NEO\\033[0m\\n"
+                        + "\\033[2mWelcome. Ctrl+Alt+O opens commands.\\033[0m\\n'\n";
+                case MATRIX:
+                    return "printf '\\033[32m[ NEO ]\\033[0m\\n"
+                        + "\\033[32mWelcome, operator. Ctrl+Alt+O: commands.\\033[0m\\n'\n";
+                case NEON:
+                default:
+                    return "printf '\\033[33m\u258c\\033[0m \\033[36mTERMUX NEO\\033[0m \\033[2m// shell online\\033[0m\\n"
+                        + "\\033[2mWelcome. Ctrl+Alt+O opens the command launcher.\\033[0m\\n'\n";
+            }
         }
     }
 
@@ -123,12 +151,24 @@ public final class NeonPrompt {
         }
     }
 
+    /** Refresh the marked startup block in shells where the Neo prompt is already installed. */
+    public static void refreshInstalled(BannerStyle style) {
+        for (Shell shell : Shell.values()) {
+            if (isInstalled(shell)) setInstalled(shell, true, style);
+        }
+    }
+
     /** @return null on success, otherwise an error message. */
     public static String setInstalled(Shell shell, boolean install) {
+        return setInstalled(shell, install, BannerStyle.NEON);
+    }
+
+    /** @return null on success, otherwise an error message. */
+    public static String setInstalled(Shell shell, boolean install, BannerStyle style) {
         try {
             File file = shell.file();
             String existing = file.isFile() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "";
-            String updated = install ? withBlock(existing, shell.block()) : withoutBlock(existing);
+            String updated = install ? withBlock(existing, shell.block(style)) : withoutBlock(existing);
             if (updated.equals(existing)) return null;
             if (!install && updated.isEmpty() && shell != Shell.BASH) {
                 // We created this file just for the prompt, so do not leave an empty one behind.

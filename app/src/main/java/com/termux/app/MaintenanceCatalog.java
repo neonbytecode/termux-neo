@@ -20,16 +20,6 @@ public final class MaintenanceCatalog {
     public static List<ShellAction> items() {
         List<ShellAction> items = new ArrayList<>();
 
-        items.add(new ShellAction("Maintenance: Update the package lists", "pkg update -y", false));
-        items.add(new ShellAction("Maintenance: Upgrade everything", "pkg upgrade -y", false));
-        items.add(new ShellAction("Maintenance: Upgrade one package…", "pkg upgrade -y ", false));
-        items.add(new ShellAction("Maintenance: List installed packages", "pkg list-installed", true));
-        items.add(new ShellAction("Maintenance: Search for a package…", "pkg search ", false));
-        items.add(new ShellAction("Maintenance: Install a package…", "pkg install ", false));
-        items.add(new ShellAction("Maintenance: Uninstall a package…", "pkg uninstall ", false));
-        items.add(new ShellAction("Maintenance: Show what owns a file", "pkg which ", false));
-        items.add(new ShellAction("Maintenance: List available upgrades", "apt list --upgradable", true));
-
         // Caches. Typed, not run, so nobody clears one from a menu by reflex.
         items.add(new ShellAction("Maintenance: Clear the apt cache", "apt clean", false));
         items.add(new ShellAction("Maintenance: Clear downloaded packages", "apt autoclean", false));
