@@ -27,6 +27,13 @@ public class PaletteCatalogsTest {
         "termux-keep-screen-on stop", "termux-wake-unlock", "logcat -c",
     };
 
+    /** True when any command containing {@code needle} is set to run on tap. */
+    private static boolean isEntered(List<ShellAction> items, String needle) {
+        for (ShellAction item : items)
+            if (item.command.contains(needle) && item.enter) return true;
+        return false;
+    }
+
     private static void assertNothingDangerousRuns(List<ShellAction> items, String catalog) {
         for (ShellAction item : items) {
             for (String danger : MUST_BE_TYPED) {
@@ -68,7 +75,9 @@ public class PaletteCatalogsTest {
         assertTrue(TextToolsCatalog.items().size() >= 30);
         assertTrue(RemoteCatalog.items().size() >= 15);
         assertTrue(AutomationCatalog.items().size() >= 20);
-        assertTrue(MaintenanceCatalog.items().size() >= 20);
+        // Package operations moved to PackageManagerCatalog, so what is left is environment and
+        // cache checks. The threshold tracks that split rather than the old combined list.
+        assertTrue(MaintenanceCatalog.items().size() >= 15);
         assertTrue(TermuxApiCatalog.items(true, true).size() >= 35);
     }
 
@@ -78,6 +87,7 @@ public class PaletteCatalogsTest {
         assertTitlesUnique(RemoteCatalog.items(), "Remote");
         assertTitlesUnique(AutomationCatalog.items(), "Automation");
         assertTitlesUnique(MaintenanceCatalog.items(), "Maintenance");
+        assertTitlesUnique(PackageManagerCatalog.items(), "PackageManager");
         assertTitlesUnique(TermuxApiCatalog.items(true, true), "Termux:API");
     }
 
@@ -92,7 +102,7 @@ public class PaletteCatalogsTest {
     public void commandsAreNeverBlank() {
         for (List<ShellAction> items : java.util.Arrays.asList(TextToolsCatalog.items(),
             RemoteCatalog.items(), AutomationCatalog.items(), MaintenanceCatalog.items(),
-            TermuxApiCatalog.items(true, true))) {
+            TermuxApiCatalog.items(true, true), PackageManagerCatalog.items())) {
             for (ShellAction item : items) {
                 assertNotNull(item.title);
                 assertFalse("blank title in " + item.title, item.title.trim().isEmpty());
@@ -127,6 +137,8 @@ public class PaletteCatalogsTest {
         assertTrue("Remote", RemoteCatalog.SEARCH_ONLY);
         assertTrue("Automation", AutomationCatalog.SEARCH_ONLY);
         assertTrue("Maintenance", MaintenanceCatalog.SEARCH_ONLY);
+        assertFalse("a package install must never be one tap", isEntered(PackageManagerCatalog.items(),
+            "pkg install"));
         assertTrue("Termux:API", TermuxApiCatalog.SEARCH_ONLY);
     }
 }

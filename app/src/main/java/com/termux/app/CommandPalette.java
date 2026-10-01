@@ -685,6 +685,11 @@ public final class CommandPalette {
                 commands.add(catalogCommand(item, current, PaletteCategory.AUTOMATION));
             for (ShellAction item : PackageManagerCatalog.items())
                 commands.add(catalogCommand(item, current, PaletteCategory.PACKAGES));
+            // The browsable list. Reading it needs no shell; the actions it offers type commands
+            // into the session rather than running them.
+            commands.add(new Command("Browse installed packages",
+                "search, install, remove", PaletteCategory.PACKAGES,
+                () -> PackageManagerDialog.show(activity, current)));
             for (ShellAction item : MaintenanceCatalog.items())
                 commands.add(catalogCommand(item, current, PaletteCategory.MAINTENANCE));
             // Termux:API needs the package and the companion app, which install separately.
