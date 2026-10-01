@@ -69,7 +69,7 @@ public final class CommandPalette {
 
         Command(String id, String title, String hint, boolean hiddenWhenEmpty, boolean trackUsage,
                 Runnable action, String categoryKey, boolean category) {
-            this.entry = new PaletteSearch.Entry(id, title, hiddenWhenEmpty);
+            this.entry = new PaletteSearch.Entry(id, title, hiddenWhenEmpty, category || id.startsWith("hist:") ? "" : hint);
             this.title = title;
             this.hint = hint;
             this.trackUsage = trackUsage;
@@ -79,7 +79,7 @@ public final class CommandPalette {
         }
 
         static Command category(String key, String title) {
-            return new Command("category:" + key, "▸ " + title, "OPEN", false, false,
+            return new Command("category:" + key, title, "OPEN", false, false,
                 () -> {}, key, true);
         }
     }
@@ -179,6 +179,7 @@ public final class CommandPalette {
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 Command command = getItem(position);
+                final boolean expanded = command.category && expandedCategories.contains(command.categoryKey);
                 // Category headings stay visually compact so the launcher can show more sections
                 // at once; the row still preserves a full touch target for reliable tapping.
                 int rowPadding = NeoTokens.dp(activity.getResources(),
@@ -186,12 +187,14 @@ public final class CommandPalette {
                 row.setPadding(pad, rowPadding, pad, rowPadding);
                 row.setMinimumHeight(NeoTokens.dp(activity.getResources(),
                     command.category ? 40 : NeoTokens.MIN_TOUCH_TARGET_DP));
-                row.setContentDescription(command == null ? "" : command.title + ", " + command.hint);
+                row.setContentDescription(command.category
+                    ? command.title + ", " + (expanded ? "expanded" : "collapsed")
+                    : command.title + (command.hint.isEmpty() ? "" : ", " + command.hint));
                 boolean isSelected = position == selected[0];
                 if (isSelected) row.setBackground(NeoSurfaceFactory.control(activity, scheme, true));
 
                 TextView title = new TextView(activity);
-                title.setText(command.title);
+                title.setText(command.category ? (expanded ? "▾ " : "▸ ") + command.title : command.title);
                 title.setTextColor(isSelected ? accent : command.category ? scheme.accent2 : text);
                 title.setTextSize(command.category ? 9 : 18);
                 title.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT,
@@ -202,7 +205,7 @@ public final class CommandPalette {
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-                if (!command.hint.isEmpty()) {
+                if (!command.hint.isEmpty() && !(command.category && expanded)) {
                     TextView hint = new TextView(activity);
                     hint.setText(command.hint);
                     hint.setTextColor(accent);
@@ -222,6 +225,17 @@ public final class CommandPalette {
         list.setAdapter(adapter);
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        // Shown instead of an empty list so a failed search reads as a result, not a glitch.
+        final TextView empty = new TextView(activity);
+        empty.setGravity(Gravity.CENTER);
+        empty.setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, NeoTokens.ALPHA_HINT));
+        empty.setTextSize(14);
+        empty.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
+        empty.setPadding(pad, pad * 2, pad, pad * 2);
+        root.addView(empty, 2, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        empty.setVisibility(View.GONE);
+
         // Footer: result count on the left, key hints on the right.
         final TextView footer = new TextView(activity);
         footer.setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, NeoTokens.ALPHA_FOOTER));
@@ -232,6 +246,10 @@ public final class CommandPalette {
 
         final Runnable update = () -> {
             adapter.notifyDataSetChanged();
+            String query = input.getText().toString().trim();
+            empty.setText("Nothing matches \u201c" + query + "\u201d");
+            empty.setVisibility(shown.isEmpty() && !query.isEmpty() ? View.VISIBLE : View.GONE);
+            list.setVisibility(shown.isEmpty() && !query.isEmpty() ? View.GONE : View.VISIBLE);
             footer.setText(shown.size() + (shown.size() == 1 ? " result" : " results") + "   \u2191\u2193 move   \u23ce run   esc close");
             if (!shown.isEmpty()) list.setSelection(selected[0]);
         };
@@ -387,11 +405,6 @@ public final class CommandPalette {
             () -> sendText(session, item.command, item.enter), categoryKey);
     }
 
-    /**
-     * Fail loudly if a command names a group that has no header, which would make it reachable only
-     * through search. This replaces the old title-matching fallback, which hid the same mistake by
-     * quietly dropping unmatched commands into "terminal".
-     */
     /** Map a security group onto its palette category. */
     private static String categoryKeyFor(SecurityToolsCatalog.Group group) {
         switch (group) {
@@ -403,6 +416,11 @@ public final class CommandPalette {
         }
     }
 
+    /**
+     * Fail loudly if a command names a group that has no header, which would make it reachable only
+     * through search. This replaces the old title-matching fallback, which hid the same mistake by
+     * quietly dropping unmatched commands into "terminal".
+     */
     private static void assertCategoriesDeclared(List<Command> commands) {
         List<String> unknown = new ArrayList<>();
         for (Command command : commands) {

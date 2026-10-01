@@ -107,4 +107,33 @@ public class PaletteSearchTest {
         // A huge use count cannot lift a far worse match above an exact one.
         assertEquals("Zebra", titles(list, PaletteSearch.search(list, "zebra", usage)).get(0));
     }
+
+    @Test
+    public void aCommandCanBeFoundByTheBinaryItTypes() {
+        List<PaletteSearch.Entry> list = new ArrayList<>();
+        list.add(new PaletteSearch.Entry("a", "Build \u00b7 Binutils", true, "as gar gobjdump greadelf"));
+        list.add(new PaletteSearch.Entry("b", "Git status", false, "git status"));
+        assertEquals(Arrays.asList("Build \u00b7 Binutils"),
+            titles(list, PaletteSearch.search(list, "gobjdump", new HashMap<>())));
+    }
+
+    @Test
+    public void aTitleMatchOutranksAKeywordMatch() {
+        List<PaletteSearch.Entry> list = new ArrayList<>();
+        list.add(new PaletteSearch.Entry("a", "Run a script", false, "git status"));
+        list.add(new PaletteSearch.Entry("b", "Git status", false, ""));
+        assertEquals("Git status", titles(list, PaletteSearch.search(list, "git", new HashMap<>())).get(0));
+    }
+
+    @Test
+    public void anUnbrokenRunBeatsAScatteredMatch() {
+        List<PaletteSearch.Entry> list = entries("Show running processes", "Search scrollback");
+        assertEquals("Search scrollback", titles(list, PaletteSearch.search(list, "scroll", new HashMap<>())).get(0));
+    }
+
+    @Test
+    public void anExactTitleStillMatchesWhenItsScoreGoesNegative() {
+        List<PaletteSearch.Entry> list = entries("Zebra");
+        assertEquals(1, PaletteSearch.search(list, "zebra", new HashMap<>()).size());
+    }
 }

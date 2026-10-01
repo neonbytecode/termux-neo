@@ -15,11 +15,18 @@ public final class PaletteSearch {
         public final String title;
         /** Large pools (like shell history) stay out of the default list and only appear when searching. */
         public final boolean hiddenWhenEmpty;
+        /** Extra text worth finding the entry by, such as the command it types. May be empty. */
+        public final String keywords;
 
         public Entry(String id, String title, boolean hiddenWhenEmpty) {
+            this(id, title, hiddenWhenEmpty, "");
+        }
+
+        public Entry(String id, String title, boolean hiddenWhenEmpty, String keywords) {
             this.id = id;
             this.title = title;
             this.hiddenWhenEmpty = hiddenWhenEmpty;
+            this.keywords = keywords == null ? "" : keywords;
         }
     }
 
@@ -41,6 +48,12 @@ public final class PaletteSearch {
     static final int MAX_USAGE_BONUS_USES = 5;
     /** Extra cost for a character matched in the middle of a word rather than at its start. */
     static final int MID_WORD_PENALTY = 12;
+    /** A match found only in the keywords ranks below any reasonable title match. */
+    static final int KEYWORD_PENALTY = 40;
+    /** Reward for the query appearing as one unbroken run in the title. */
+    static final int CONTIGUOUS_BONUS = 6;
+    /** Returned by {@link #titleScore} for no match; scores can go negative once bonuses apply. */
+    static final int NO_MATCH = Integer.MIN_VALUE;
 
     private PaletteSearch() {}
 
@@ -91,8 +104,8 @@ public final class PaletteSearch {
         final List<long[]> scored = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {
             Entry entry = entries.get(i);
-            int score = score(entry.title.toLowerCase(Locale.ROOT), needle);
-            if (score < 0) continue;
+            int score = titleScore(entry, needle);
+            if (score == NO_MATCH) continue;
             Usage u = usage.get(entry.id);
             int uses = u == null ? 0 : Math.min(u.count, MAX_USAGE_BONUS_USES);
             long lastUsed = u == null ? 0 : u.lastUsed;
@@ -106,5 +119,18 @@ public final class PaletteSearch {
         });
         for (long[] entry : scored) result.add((int) entry[2]);
         return result;
+    }
+
+    /**
+     * Score against the title, falling back to the keywords at a penalty so that a command can be
+     * found by the binary it types ("objdump") without outranking a command titled for it.
+     */
+    static int titleScore(Entry entry, String needle) {
+        String title = entry.title.toLowerCase(Locale.ROOT);
+        int score = score(title, needle);
+        if (score >= 0) return title.contains(needle) ? score - CONTIGUOUS_BONUS : score;
+        if (entry.keywords.isEmpty()) return NO_MATCH;
+        int keyword = score(entry.keywords.toLowerCase(Locale.ROOT), needle);
+        return keyword < 0 ? NO_MATCH : keyword + KEYWORD_PENALTY;
     }
 }
