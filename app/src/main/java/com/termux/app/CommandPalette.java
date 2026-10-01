@@ -386,6 +386,17 @@ public final class CommandPalette {
      * through search. This replaces the old title-matching fallback, which hid the same mistake by
      * quietly dropping unmatched commands into "terminal".
      */
+    /** Map a security group onto its palette category. */
+    private static String categoryKeyFor(SecurityToolsCatalog.Group group) {
+        switch (group) {
+            case NETWORK: return PaletteCategory.SECURITY_NETWORK;
+            case WEB: return PaletteCategory.SECURITY_WEB;
+            case REVERSE: return PaletteCategory.SECURITY_REVERSE;
+            case FORENSICS: return PaletteCategory.SECURITY_FORENSICS;
+            default: return PaletteCategory.SECURITY_ANDROID;
+        }
+    }
+
     private static void assertCategoriesDeclared(List<Command> commands) {
         List<String> unknown = new ArrayList<>();
         for (Command command : commands) {
@@ -687,6 +698,12 @@ public final class CommandPalette {
                 commands.add(catalogCommand(item, current, PaletteCategory.PACKAGES));
             // The browsable list. Reading it needs no shell; the actions it offers type commands
             // into the session rather than running them.
+            // Security tooling. Grouped by what you are trying to do rather than by tool, because
+            // the question is "how do I look at this thing", not "which package do I install".
+            for (SecurityToolsCatalog.Group group : SecurityToolsCatalog.Group.values()) {
+                for (ShellAction item : SecurityToolsCatalog.items(group))
+                    commands.add(catalogCommand(item, current, categoryKeyFor(group)));
+            }
             commands.add(new Command("Browse installed packages",
                 "search, install, remove", PaletteCategory.PACKAGES,
                 () -> PackageManagerDialog.show(activity, current)));

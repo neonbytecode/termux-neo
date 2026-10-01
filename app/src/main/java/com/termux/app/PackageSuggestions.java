@@ -29,6 +29,13 @@ public final class PackageSuggestions {
                 describe(tool.commands),
                 isEssential(tool.packageNames)));
         }
+        // Security tooling is installable the same way, so offer it here too rather than making
+        // someone go back to the palette to find it. Already-offered names are dropped.
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (InstalledPackages.Candidate candidate : out) seen.add(candidate.name);
+        for (InstalledPackages.Candidate candidate : SecurityToolsCatalog.candidates()) {
+            if (seen.add(candidate.name)) out.add(candidate);
+        }
         return out;
     }
 

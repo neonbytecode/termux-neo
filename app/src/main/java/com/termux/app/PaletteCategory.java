@@ -32,6 +32,11 @@ public final class PaletteCategory {
     public static final String API = "api";
     public static final String AUTOMATION = "automation";
     public static final String PACKAGES = "packages";
+    public static final String SECURITY_NETWORK = "security-network";
+    public static final String SECURITY_WEB = "security-web";
+    public static final String SECURITY_REVERSE = "security-reverse";
+    public static final String SECURITY_FORENSICS = "security-forensics";
+    public static final String SECURITY_ANDROID = "security-android";
     public static final String MAINTENANCE = "maintenance";
     public static final String APP = "app";
 
@@ -56,6 +61,11 @@ public final class PaletteCategory {
         new PaletteCategory(PROOT, "Proot-Distro"),
         new PaletteCategory(CHROOT, "Chroot-Distro"),
         new PaletteCategory(ANDROID, "Android tools"),
+        new PaletteCategory(SECURITY_NETWORK, "Network scanning"),
+        new PaletteCategory(SECURITY_WEB, "Web & recon"),
+        new PaletteCategory(SECURITY_REVERSE, "Reverse engineering"),
+        new PaletteCategory(SECURITY_FORENSICS, "Forensics & secrets"),
+        new PaletteCategory(SECURITY_ANDROID, "Android & APK analysis"),
         new PaletteCategory(APP, "App & help"),
     };
 
