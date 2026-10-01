@@ -43,7 +43,7 @@
                 android:id="@+id/session_palette_button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:contentDescription="Command palette"
+                android:contentDescription="@string/action_command_palette"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
                 android:text="⌘"

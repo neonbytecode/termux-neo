@@ -24,23 +24,36 @@ add differentiating features → harden → decide on going public.*
 
 1. **Keep the diff small and isolated.** New behaviour goes in new classes (`app/.../*.java`); touch upstream files
    with short hooks. `TermuxActivity.java` (1,126 lines) is the merge hot spot, so it gets thinner, not fatter.
+   *Correction after the first review:* the fork now edits **nine** upstream files, not one. Besides
+   `TermuxActivity` they are `TermuxTerminalSessionActivityClient`, `TermuxTerminalViewClient`,
+   `TermuxSessionsListViewController`, `activity_termux.xml`, `TerminalColorScheme`,
+   `ExtraKeysConstants`, `TermuxPropertyConstants` and `values/strings.xml`. `TerminalColorScheme` is the
+   expensive one: `sUseLightDefaults` and `sThemeOverride` are process-global mutable statics, so they will
+   be a recurring conflict and a recurring source of cross-session surprises. Extract the theme lookup out of
+   it before the next few upstream releases land.
 2. **Tests before features.** Pure logic is extracted (as `PaletteSearch` was) so it can be unit tested.
 3. **One verification loop.** Every change is checked on the emulator in dark and light, with a *clean* install.
 4. **Personal-use defaults.** No telemetry, no network calls from our code, opt-in for anything that edits user files.
 
-## Phase 0: Stabilise (Oct 2026, ~2 weeks)
+## Phase 0: Stabilise (Oct 2026, ~2 weeks) — done 2026-10-01
 
-Finish and de-risk what exists.
-- Add **CI**: GitHub Actions workflow running `assembleDebug` and the unit tests on every push to `neo/main`.
-  (Upstream already ships `run_tests.yml` / `debug_build.yml`; adapt rather than start fresh.)
-- Add an **emulator smoke script** (`scripts/smoke.sh`) that does uninstall, install, launch, waits for the bootstrap,
-  opens the palette, takes screenshots in dark and light, and checks logcat for crashes. Encode the lesson
-  that **in-place `install -r` can break the shell** (SELinux domain change seen on the emulator), so use clean installs.
-- Write down the **upstream sync routine**: monthly `git fetch upstream && git merge upstream/master` on a branch,
-  resolve, run tests, smoke script. Record conflicts in `NEO.md`.
-- Triage known rough edges: explicit picker themes keep their own blue accent (except Cyberpunk 2077);
-  app name is "Termux Neo" only in English strings; no settings UI yet.
-- **Exit criteria:** CI green, smoke script passes on a clean emulator, `NEO.md` documents build, sync and test steps.
+- **CI**: `.github/workflows/neo_ci.yml`, added to an existing `neo/main` push. Builds `assembleDebug` and
+  runs both test modules. `workflow_dispatch` also runs the emulator smoke job. **Never observed green on
+  GitHub yet** — the local runs pass, but CI itself is unverified.
+- **Smoke script**: `scripts/smoke.sh`, clean-install only, refuses any serial that is not `emulator-*`.
+  Passes locally in ~52 s.
+- **Sync routine**: written up in `NEO.md`, with the conflict-prone files listed.
+- **Fixed in review, not listed in the original plan:** an activity leak and post-`onStop` ticker restart
+  in `SessionTabs`, an unbounded `~/.bash_history` read on the UI thread, `ChamferDrawable` alpha ignored
+  for glow and scanlines, a deprecated `upload-artifact@v4`, and two palettes that failed WCAG AA
+  (Solarized Light foreground, Catppuccin Latte cursor) — now caught by `TerminalThemesContrastTest`.
+
+Still open from this phase:
+- Explicit picker themes keep their own blue accent (except Cyberpunk 2077).
+- The app name is "Termux Neo" only in English strings.
+- No settings UI yet.
+- Glow and scanlines do not yet respect reduce-motion.
+- The abandoned release keystore is still at `~/.android/termux-neo-release.jks`.
 
 ## Phase 1: Foundations (Nov – Dec 2026)
 
@@ -87,8 +100,10 @@ The differentiating, "cyberpunk HUD" layer.
 
 ## Phase 4: Polish, accessibility and performance (Q3 2027)
 
-1. **Accessibility audit:** TalkBack labels for the `⌘` button and tabs, minimum 4.5:1 contrast for every theme
-   (script the check from `TerminalThemes`), respect system font scale and reduce-motion (disable glow/scanlines).
+1. **Accessibility audit, partly done.** Done: TalkBack labels for the `⌘` button, the tabs and the status
+   readout, plus an automated WCAG AA contrast test over every palette (`TerminalThemesContrastTest`), which
+   already caught two bad palettes. Still to do: respect system font scale, and disable glow and scanlines
+   under reduce-motion — both are pure settings work once the settings screen from Phase 1 exists.
 2. **Performance and battery:** profile glow (`BlurMaskFilter` is skipped below API 28), the 30 s HUD ticker, and palette
    history reads on the UI thread (cap already 128 KB; move off-thread if profiling says so).
 3. **Visual QA matrix:** each theme × light/dark × phone/tablet screenshots stored under `docs/screens/` via the smoke script.

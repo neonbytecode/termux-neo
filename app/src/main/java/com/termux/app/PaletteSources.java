@@ -23,6 +23,29 @@ public final class PaletteSources {
 
     public static final int HISTORY_LIMIT = 150;
     public static final int MAX_HISTORY_BYTES = 128 * 1024;
+    public static final int MAX_SNIPPET_BYTES = 64 * 1024;
+
+    /**
+     * The last {@code maxBytes} bytes of a file as text.
+     *
+     * <p>Seeks rather than reading the whole file: {@code ~/.bash_history} grows without bound, and
+     * loading it in full only to keep the tail risks an OOM. Returns "" for a missing or unreadable
+     * file, since a missing snippets or history file is normal.
+     */
+    public static String readTail(java.io.File file, int maxBytes) {
+        if (file == null || maxBytes <= 0 || !file.isFile()) return "";
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file, "r")) {
+            long length = raf.length();
+            if (length <= 0) return "";
+            int want = (int) Math.min(length, maxBytes);
+            byte[] buffer = new byte[want];
+            raf.seek(length - want);
+            raf.readFully(buffer);
+            return new String(buffer, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
 
     private PaletteSources() {}
 

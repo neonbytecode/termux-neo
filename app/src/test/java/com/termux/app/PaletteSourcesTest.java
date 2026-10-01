@@ -6,6 +6,9 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 
@@ -52,5 +55,63 @@ public class PaletteSourcesTest {
         List<String> history = PaletteSources.parseHistory(content.toString(), 5);
         assertEquals(5, history.size());
         assertEquals("cmd49", history.get(0));
+    }
+
+    @Test
+    public void readTailReturnsTheLastBytesOnly() throws Exception {
+        File file = File.createTempFile("palette-read-tail", ".txt");
+        try {
+            write(file, "0123456789");
+            assertEquals("0123456789", PaletteSources.readTail(file, 100));
+            assertEquals("23456789", PaletteSources.readTail(file, 8));
+            assertEquals("89", PaletteSources.readTail(file, 2));
+        } finally {
+            file.delete();
+        }
+    }
+
+    @Test
+    public void readTailHandlesMissingEmptyAndUnreadableFiles() throws Exception {
+        File missing = new File(System.getProperty("java.io.tmpdir"), "palette-read-tail-absent");
+        missing.delete();
+        assertEquals("", PaletteSources.readTail(missing, 100));
+        assertEquals("", PaletteSources.readTail(null, 100));
+
+        File empty = File.createTempFile("palette-read-tail-empty", ".txt");
+        try {
+            assertEquals("", PaletteSources.readTail(empty, 100));
+        } finally {
+            empty.delete();
+        }
+
+        // A cap of zero or less reads nothing rather than failing.
+        File file = File.createTempFile("palette-read-tail-cap", ".txt");
+        try {
+            write(file, "content");
+            assertEquals("", PaletteSources.readTail(file, 0));
+            assertEquals("", PaletteSources.readTail(file, -1));
+        } finally {
+            file.delete();
+        }
+    }
+
+    /** A large file must not be read whole: the tail is all that is ever needed. */
+    @Test
+    public void readTailOfLargeFileKeepsOnlyTheTail() throws Exception {
+        File file = File.createTempFile("palette-read-tail-large", ".txt");
+        try {
+            StringBuilder builder = new StringBuilder();
+            for (int i = 0; i < 200_000; i++) builder.append('x');
+            write(file, builder + "TAIL");
+            assertEquals("TAIL", PaletteSources.readTail(file, 4));
+        } finally {
+            file.delete();
+        }
+    }
+
+    private static void write(File file, String content) throws IOException {
+        try (java.io.OutputStream out = new java.io.FileOutputStream(file)) {
+            out.write(content.getBytes(StandardCharsets.UTF_8));
+        }
     }
 }

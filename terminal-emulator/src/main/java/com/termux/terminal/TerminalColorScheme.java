@@ -58,25 +58,8 @@ public final class TerminalColorScheme {
         // COLOR_INDEX_DEFAULT_FOREGROUND, COLOR_INDEX_DEFAULT_BACKGROUND and COLOR_INDEX_DEFAULT_CURSOR:
         0xfff2f0dc, 0xff08080d, 0xfffcee0a};
 
-    /** Modern light palette: the 16 ANSI colors, then foreground, background and cursor. */
-    private static final int[] LIGHT_COLORS = {
-        0xff24233a, // dim black
-        0xffd7263d, // dim red
-        0xff12906b, // dim green
-        0xffb7791f, // dim yellow
-        0xff3b5bdb, // dim blue
-        0xffae3ec9, // dim magenta
-        0xff0c8599, // dim cyan
-        0xffcfd2e0, // dim white
-        0xff5c5f7a, // bright black
-        0xffe8556b, // bright red
-        0xff25b27f, // bright green
-        0xffd9971f, // bright yellow
-        0xff5c7cfa, // bright blue
-        0xffc05ddb, // bright magenta
-        0xff22a6b8, // bright cyan
-        0xff8b8fa8, // bright white,
-        0xff24233a, 0xfffafafc, 0xff4f46e5};
+    /** The modern light palette lives with the other palettes in {@link TerminalThemes}. */
+    private static final int[] LIGHT_COLORS = TerminalThemes.lightPalette();
 
     /** When true, {@link #reset()} uses the light palette instead of the dark default. Set by the app from the active theme. */
     public static volatile boolean sUseLightDefaults = false;

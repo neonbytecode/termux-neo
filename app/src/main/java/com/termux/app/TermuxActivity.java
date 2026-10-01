@@ -285,7 +285,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onStart();
 
         Logger.logDebug(LOG_TAG, "onStart");
-        SessionTabs.updateStatus(this);
+        SessionTabs.startStatus(this);
 
         if (mIsInvalidState) return;
 
@@ -352,6 +352,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         super.onDestroy();
 
         Logger.logDebug(LOG_TAG, "onDestroy");
+
+        SessionTabs.stopStatus(this);
+        CommandPalette.dismiss();
 
         if (mIsInvalidState) return;
 

@@ -9,10 +9,16 @@ It conflicts with an installed Termux (same package and signing key), so uninsta
   Catppuccin Mocha/Latte, Dracula, Nord, Gruvbox Dark and Solarized Light.
   Long-press the terminal > More… > Theme. The whole UI (bars, extra keys, drawer, tabs) follows the pick.
   Your own `~/.termux/colors.properties` still overrides the chosen theme.
-- **Command palette:** Ctrl+Alt+O, swipe up on ESC, or long-press > More… > Command palette.
-- **Session tabs:** shown with two or more sessions. Tap to switch, long-press to rename, `+` for a new session.
-- **Neon prompt (opt-in):** palette > "Install neon prompt" adds a marked block to `~/.bashrc`; the same
-  command removes it.
+  Every palette is checked against WCAG AA contrast by `TerminalThemesContrastTest`.
+- **Command palette:** Ctrl+Shift+P, Ctrl+Alt+O, swipe up on ESC, the `⌘` button in the tab strip,
+  or long-press > More… > Command palette. Fuzzy search, usage-ranked results, snippets from
+  `~/.termux/snippets` and shell-history search. Disk reads happen off the UI thread.
+- **Session tabs:** always visible while a session exists. Tap to switch, long-press to rename,
+  `+` for a new session. Clock and battery readout at the right end.
+- **Neon prompt (opt-in):** palette > "Install neon prompt" adds a marked block to `~/.bashrc`,
+  `~/.zshrc` and `~/.config/fish/config.fish`; the same command removes it.
+- **Distro helpers:** palette entries for `proot-distro` (no root) and `chroot-distro` (root).
+  Anything that installs, logs in or deletes is only typed, so you can read it before pressing Enter.
 
 ## Build
     export JAVA_HOME=<JDK 21> ANDROID_HOME=<sdk>
@@ -34,6 +40,16 @@ Licensed GPLv3 like upstream. Upstream remote: `git fetch upstream`.
 - Emulator smoke test (clean install, dark and light, palette and drawer screenshots, crash/SELinux log checks):
   `scripts/smoke.sh` (start the emulator first; it only accepts `emulator-*` serials).
 - CI: `.github/workflows/neo_ci.yml` builds and tests every push and pull request on `neo/main`.
+  Run it by hand from the Actions tab to also run the emulator smoke job.
+
+## Accessibility
+
+- The `⌘` button, the tabs and the status readout have TalkBack labels. Tabs announce their number,
+  title and whether they are selected.
+- The status readout's spoken form includes the battery level, which the visible `11:19 ▮100%` does not.
+- Palette colours are contrast-tested, not eyeballed. If you add a palette, add it to
+  `TerminalThemes.THEMES` and the test covers it.
+- Not yet done: font-scale and reduce-motion handling for the glow and scanlines.
 
 ### Pitfall: do not update the app in place on the emulator
 Repeated `adb install -r` over a running app was seen to leave new shells failing with

@@ -3,6 +3,7 @@ package com.termux.app;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -27,7 +28,6 @@ import com.termux.terminal.TerminalSession;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -64,8 +64,44 @@ public final class CommandPalette {
     /** The panel is at most this wide on large screens (like VS Code's centered palette). */
     private static final int MAX_PANEL_WIDTH_DP = 720;
 
+    /**
+     * The palette currently on screen, if any. Held so {@link #dismiss()} can close it when the
+     * activity is destroyed; otherwise the dialog's window outlives the activity.
+     */
+    private static Dialog sVisible;
+
+    /** Close the palette if it is showing. Safe to call when it is not. */
+    public static void dismiss() {
+        Dialog dialog = sVisible;
+        sVisible = null;
+        if (dialog != null && dialog.isShowing()) {
+            try {
+                dialog.dismiss();
+            } catch (IllegalArgumentException ignored) {
+                // Window already gone with the activity.
+            }
+        }
+    }
+
     public static void show(final TermuxActivity activity) {
-        final List<Command> all = buildCommands(activity);
+        final TerminalSession current = activity.getCurrentSession();
+        // Snapshot the running sessions on the UI thread; the list is owned by the service.
+        TermuxService service = activity.getTermuxService();
+        final List<TermuxSession> running = service == null
+            ? java.util.Collections.emptyList() : new ArrayList<>(service.getTermuxSessions());
+        // Snippets, history and the proot container directory all live on disk and can be large,
+        // so they are read off the UI thread before the panel opens.
+        IO.execute(() -> {
+            final List<Command> all = buildCommands(activity, current, running);
+            activity.runOnUiThread(() -> {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                present(activity, all);
+            });
+        });
+    }
+
+    private static void present(final TermuxActivity activity, final List<Command> all) {
+        dismiss();
         final PaletteStore store = new PaletteStore(activity);
         final Map<String, PaletteSearch.Usage> usage = store.load();
         final List<Command> shown = new ArrayList<>();
@@ -84,8 +120,16 @@ public final class CommandPalette {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_BOTTOM_PADDING_DP));
-        root.setBackground(new ChamferDrawable(surface, accent, NeoTokens.TOOLBAR_ACCENT_LINE_DP * density,
-            NeoTokens.PALETTE_CHAMFER_DP * density, NeoTokens.PALETTE_ROW_CHAMFER_DP * density, 3 * density));
+        if (NeoUiDesign.isGlass(activity)) {
+            GradientDrawable glass = new GradientDrawable();
+            glass.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 0xf0));
+            glass.setCornerRadius(22 * density);
+            glass.setStroke(Math.max(1, Math.round(density)), androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x99));
+            root.setBackground(glass);
+        } else {
+            root.setBackground(new ChamferDrawable(surface, accent, NeoTokens.TOOLBAR_ACCENT_LINE_DP * density,
+                NeoTokens.PALETTE_CHAMFER_DP * density, NeoTokens.PALETTE_ROW_CHAMFER_DP * density, 3 * density));
+        }
 
         final EditText input = new EditText(activity);
         input.setHint("> TYPE A COMMAND");
@@ -224,12 +268,16 @@ public final class CommandPalette {
                 }
             });
         }
+        dialog.setOnDismissListener(d -> {
+            if (sVisible == dialog) sVisible = null;
+        });
+        sVisible = dialog;
         dialog.show();
         input.requestFocus();
     }
 
     private static void run(Dialog dialog, PaletteStore store, Command command) {
-        dialog.dismiss();
+        dismiss();
         if (command == null) return;
         if (command.trackUsage) store.record(command.entry.id);
         command.action.run();
@@ -242,16 +290,7 @@ public final class CommandPalette {
         for (int index : PaletteSearch.search(entries, query, usage)) out.add(all.get(index));
     }
 
-    private static String readTail(File file, int maxBytes) {
-        try {
-            if (!file.isFile()) return "";
-            byte[] bytes = Files.readAllBytes(file.toPath());
-            int start = Math.max(0, bytes.length - maxBytes);
-            return new String(bytes, start, bytes.length - start, StandardCharsets.UTF_8);
-        } catch (java.io.IOException | OutOfMemoryError e) {
-            return "";
-        }
-    }
+    
 
     private static Command shellCommand(final ShellAction item, final TerminalSession session) {
         return new Command("act:" + item.title, item.title, item.hint(), item.catalog, true,
@@ -275,11 +314,17 @@ public final class CommandPalette {
         session.write(bytes, 0, bytes.length);
     }
 
-    private static List<Command> buildCommands(final TermuxActivity activity) {
+    /**
+     * Build the command list. Runs off the UI thread, so anything read from disk or from the
+     * session service must be captured as a parameter rather than queried from the activity here.
+     *
+     * @param current the session commands are typed into, or null when there is none
+     */
+    private static List<Command> buildCommands(final TermuxActivity activity, final TerminalSession current,
+                                               final List<TermuxSession> running) {
         final List<Command> commands = new ArrayList<>();
         final TermuxTerminalSessionActivityClient sessions = activity.getTermuxTerminalSessionClient();
         final TermuxTerminalViewClient view = activity.getTermuxTerminalViewClient();
-        final TerminalSession current = activity.getCurrentSession();
 
         commands.add(new Command("New session", "Ctrl+Alt+C", () -> sessions.addNewSession(false, null)));
         commands.add(new Command("New failsafe session", "", () -> sessions.addNewSession(true, null)));
@@ -288,15 +333,13 @@ public final class CommandPalette {
         if (current != null)
             commands.add(new Command("Rename session", "Ctrl+Alt+R", () -> sessions.renameSession(current)));
 
-        if (activity.getTermuxService() != null) {
-            List<TermuxSession> running = activity.getTermuxService().getTermuxSessions();
-            for (int i = 0; i < running.size(); i++) {
-                final int index = i;
-                TerminalSession session = running.get(i).getTerminalSession();
-                String name = session.mSessionName == null || session.mSessionName.isEmpty() ? session.getTitle() : session.mSessionName;
-                commands.add(new Command("Switch to session [" + (i + 1) + "]" + (name == null || name.isEmpty() ? "" : " " + name),
-                    "", () -> sessions.switchToSession(index)));
-            }
+        for (int i = 0; i < running.size(); i++) {
+            final int index = i;
+            TerminalSession session = running.get(i).getTerminalSession();
+            if (session == null) continue;
+            String name = session.mSessionName == null || session.mSessionName.isEmpty() ? session.getTitle() : session.mSessionName;
+            commands.add(new Command("Switch to session [" + (i + 1) + "]" + (name == null || name.isEmpty() ? "" : " " + name),
+                "", () -> sessions.switchToSession(index)));
         }
 
         commands.add(new Command("Change theme…", "", activity::showThemePicker));
@@ -348,7 +391,7 @@ public final class CommandPalette {
         commands.add(new Command("Open session drawer", "Ctrl+Alt+→", () -> activity.getDrawer().openDrawer(Gravity.START)));
         // User snippets (~/.termux/snippets) and an "edit" entry to create/change them.
         File snippetsFile = new File(TermuxConstants.TERMUX_HOME_DIR, ".termux/snippets");
-        for (PaletteSources.Snippet snippet : PaletteSources.parseSnippets(readTail(snippetsFile, 64 * 1024))) {
+        for (PaletteSources.Snippet snippet : PaletteSources.parseSnippets(PaletteSources.readTail(snippetsFile, PaletteSources.MAX_SNIPPET_BYTES))) {
             commands.add(new Command("snip:" + snippet.name, snippet.name, snippet.run ? "snippet" : "snippet ⏎",
                 false, true, () -> sendText(current, snippet.command, snippet.run)));
         }
@@ -358,7 +401,7 @@ public final class CommandPalette {
 
             // Shell history is searchable but hidden until you type, and is typed (not run) so you can edit it.
             File history = new File(TermuxConstants.TERMUX_HOME_DIR, ".bash_history");
-            for (String line : PaletteSources.parseHistory(readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT)) {
+            for (String line : PaletteSources.parseHistory(PaletteSources.readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT)) {
                 String title = "$ " + (line.length() > 80 ? line.substring(0, 79) + "…" : line);
                 commands.add(new Command("hist:" + line, title, "history", true, false, () -> sendText(current, line, false)));
             }

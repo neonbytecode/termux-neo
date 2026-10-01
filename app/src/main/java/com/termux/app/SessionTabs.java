@@ -3,6 +3,7 @@ package com.termux.app;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.graphics.drawable.GradientDrawable;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -14,9 +15,16 @@ import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.terminal.TerminalSession;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
-/** A scrollable tab strip above the terminal. Shown only when there are two or more sessions. */
+/**
+ * A tab strip above the terminal, one tab per session plus a "+" tab, with a status readout
+ * (clock and battery) and a button that opens the {@link CommandPalette}. The strip is always
+ * visible while a session exists.
+ */
 public final class SessionTabs {
 
     private static final int MAX_LABEL_LENGTH = 16;
@@ -41,9 +49,11 @@ public final class SessionTabs {
         List<TermuxSession> sessions = service == null ? null : service.getTermuxSessions();
         if (sessions == null || sessions.isEmpty()) {
             tabs.removeAllViews();
-            updateStatus(activity);
+            bar.setVisibility(View.GONE);
+            stopStatus(activity);
             return;
         }
+        bar.setVisibility(View.VISIBLE);
 
         final TermuxTerminalSessionActivityClient client = activity.getTermuxTerminalSessionClient();
         final TerminalSession current = activity.getCurrentSession();
@@ -51,24 +61,40 @@ public final class SessionTabs {
         final int accent = activity.getChromeAccent();
         final float density = activity.getResources().getDisplayMetrics().density;
 
-        bar.setBackgroundColor(activity.getChromeSurface());
+        if (NeoUiDesign.isGlass(activity)) {
+            GradientDrawable glass = new GradientDrawable();
+            glass.setColor(ColorUtils.setAlphaComponent(activity.getChromeSurface(), 0xe8));
+            glass.setCornerRadius(NeoTokens.dp(activity.getResources(), 14));
+            glass.setStroke(NeoTokens.dp(activity.getResources(), 1), ColorUtils.setAlphaComponent(accent, 0x55));
+            bar.setBackground(glass);
+        } else {
+            bar.setBackgroundColor(activity.getChromeSurface());
+        }
         tabs.removeAllViews();
         View selectedTab = null;
 
         for (int i = 0; i < sessions.size(); i++) {
             final TerminalSession session = sessions.get(i).getTerminalSession();
             boolean selected = session == current;
-            TextView tab = newTab(activity, label(session, i), selected ? accent : text, selected, accent, density);
+            String label = label(session, i);
+            TextView tab = newTab(activity, label, selected ? accent : text, selected, accent, density);
+            // TalkBack reads the label, so the ordinal and the running/selected state are appended.
+            tab.setContentDescription(activity.getString(
+                selected ? R.string.session_tab_selected : R.string.session_tab_description, i + 1, label));
+            tab.setSelected(selected);
             tab.setOnClickListener(v -> client.setCurrentSession(session));
             tab.setOnLongClickListener(v -> {
                 client.renameSession(session);
                 return true;
             });
             tabs.addView(tab);
+            tab.setAlpha(0f);
+            tab.animate().alpha(1f).setDuration(180L).start();
             if (selected) selectedTab = tab;
         }
 
         TextView add = newTab(activity, "+", accent, false, accent, density);
+        add.setContentDescription(activity.getString(R.string.action_new_session_tab));
         add.setOnClickListener(v -> client.addNewSession(false, null));
         tabs.addView(add);
 
@@ -79,9 +105,35 @@ public final class SessionTabs {
 
     private static final long STATUS_INTERVAL_MS = 30_000L;
 
-    private static final java.util.WeakHashMap<TextView, Runnable> TICKERS = new java.util.WeakHashMap<>();
+    /**
+     * The clock and battery ticker for each activity.
+     *
+     * <p>Keyed on the activity, and every reference the ticker holds is weak, so the entry can
+     * never keep a destroyed activity alive. Entries are also dropped explicitly in
+     * {@link #stopStatus}, which runs on every {@code onStop}.
+     */
+    private static final Map<TermuxActivity, StatusTicker> TICKERS = new WeakHashMap<>();
 
-    /** Refresh the clock and battery text now, and keep refreshing it until {@link #stopStatus}. */
+    private static final class StatusTicker implements Runnable {
+
+        private final WeakReference<TermuxActivity> activityRef;
+
+        StatusTicker(TermuxActivity activity) {
+            activityRef = new WeakReference<>(activity);
+        }
+
+        @Override
+        public void run() {
+            final TermuxActivity activity = activityRef.get();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            final TextView status = activity.findViewById(R.id.session_status);
+            if (status == null) return;
+            applyStatus(activity, status);
+            status.postDelayed(this, STATUS_INTERVAL_MS);
+        }
+    }
+
+    /** Repaint the strip's status area and the palette button. Does not arm the ticker. */
     public static void updateStatus(final TermuxActivity activity) {
         final TextView status = activity.findViewById(R.id.session_status);
         if (status == null) return;
@@ -91,37 +143,51 @@ public final class SessionTabs {
         if (palette != null) {
             float density = activity.getResources().getDisplayMetrics().density;
             palette.setTextColor(activity.getChromeAccent());
-            palette.setBackground(new ChamferDrawable(0, ColorUtils.setAlphaComponent(activity.getChromeAccent(), NeoTokens.ALPHA_ACCENT_LINE), density, 6 * density));
+            if (NeoUiDesign.isGlass(activity)) {
+                GradientDrawable glass = new GradientDrawable();
+                glass.setColor(ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x28));
+                glass.setCornerRadius(12 * density);
+                glass.setStroke(Math.max(1, Math.round(density)), ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x88));
+                palette.setBackground(glass);
+            } else {
+                palette.setBackground(new ChamferDrawable(0, ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x88), density, 6 * density));
+            }
             palette.setOnClickListener(v -> CommandPalette.show(activity));
         }
-
-        Runnable previous = TICKERS.remove(status);
-        if (previous != null) status.removeCallbacks(previous);
-
-        Runnable tick = new Runnable() {
-            @Override
-            public void run() {
-                status.setText(currentStatus(activity));
-                status.postDelayed(this, STATUS_INTERVAL_MS);
-            }
-        };
-        TICKERS.put(status, tick);
-        tick.run();
     }
 
-    public static void stopStatus(TermuxActivity activity) {
-        TextView status = activity.findViewById(R.id.session_status);
+    /**
+     * Refresh the status area and (re)arm the ticker. Call from {@code onStart}; while the
+     * activity is stopped only the repaint happens, so a service callback cannot restart the
+     * ticker on a backgrounded activity.
+     */
+    public static void startStatus(final TermuxActivity activity) {
+        final TextView status = activity.findViewById(R.id.session_status);
         if (status == null) return;
-        Runnable tick = TICKERS.remove(status);
-        if (tick != null) status.removeCallbacks(tick);
+        updateStatus(activity);
+        stopStatus(activity);
+
+        StatusTicker ticker = new StatusTicker(activity);
+        TICKERS.put(activity, ticker);
+        ticker.run();
     }
 
-    private static String currentStatus(TermuxActivity activity) {
+    /** Stop the ticker. Safe to call when none is running. */
+    public static void stopStatus(TermuxActivity activity) {
+        StatusTicker ticker = TICKERS.remove(activity);
+        if (ticker == null) return;
+        TextView status = activity.findViewById(R.id.session_status);
+        if (status != null) status.removeCallbacks(ticker);
+    }
+
+    /** Set both the visible status text and its spoken form, so TalkBack gets the battery too. */
+    private static void applyStatus(TermuxActivity activity, TextView status) {
         java.util.Calendar now = java.util.Calendar.getInstance();
-        android.content.Intent battery = activity.registerReceiver(null,
-            new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        int hour = now.get(java.util.Calendar.HOUR_OF_DAY), minute = now.get(java.util.Calendar.MINUTE);
         int percent = -1;
         boolean charging = false;
+        android.content.Intent battery = activity.registerReceiver(null,
+            new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
         if (battery != null) {
             percent = StatusText.percent(battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1),
                 battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1));
@@ -129,7 +195,9 @@ public final class SessionTabs {
             charging = state == android.os.BatteryManager.BATTERY_STATUS_CHARGING
                 || state == android.os.BatteryManager.BATTERY_STATUS_FULL;
         }
-        return StatusText.format(now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE), percent, charging);
+        status.setText(StatusText.format(hour, minute, percent, charging));
+        status.setContentDescription(activity.getString(R.string.session_status_description,
+            String.format(java.util.Locale.getDefault(), "%02d:%02d", hour, minute), percent));
     }
 
     private static TextView newTab(TermuxActivity activity, String label, int color, boolean selected, int accent, float density) {
@@ -139,23 +207,26 @@ public final class SessionTabs {
         tab.setTextSize(13);
         tab.setSingleLine(true);
         tab.setGravity(Gravity.CENTER);
-        int h = NeoTokens.dp(activity.getResources(), NeoTokens.TAB_HORIZONTAL_PADDING_DP);
-        int v = NeoTokens.dp(activity.getResources(), NeoTokens.TAB_VERTICAL_PADDING_DP);
+        int h = Math.round(12 * density), v = Math.round(6 * density);
         tab.setPadding(h, v, h, v);
 
         tab.setAllCaps(true);
         tab.setLetterSpacing(0.08f);
         tab.setTypeface(android.graphics.Typeface.MONOSPACE, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-        tab.setBackground(selected
-            ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_SELECTED_TAB), accent, density,
-                NeoTokens.TAB_CHAMFER_DP * density, NeoTokens.TAB_INNER_CHAMFER_DP * density,
-                NeoTokens.TAB_ACCENT_CHAMFER_DP * density)
-            : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_TAB_BORDER), density,
-                NeoTokens.TAB_CHAMFER_DP * density));
+        if (NeoUiDesign.isGlass(activity)) {
+            GradientDrawable glass = new GradientDrawable();
+            glass.setColor(ColorUtils.setAlphaComponent(accent, selected ? 0x38 : 0x16));
+            glass.setCornerRadius(10 * density);
+            glass.setStroke(Math.max(1, Math.round(density)), ColorUtils.setAlphaComponent(accent, selected ? 0xb0 : 0x55));
+            tab.setBackground(glass);
+        } else {
+            tab.setBackground(selected
+                ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 7 * density, 4 * density, 3 * density)
+                : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, 0x55), density, 7 * density));
+        }
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        int margin = NeoTokens.dp(activity.getResources(), NeoTokens.TAB_MARGIN_DP);
-        params.setMargins(margin, 0, margin, 0);
+        params.setMargins(Math.round(4 * density), 0, Math.round(4 * density), 0);
         tab.setLayoutParams(params);
         return tab;
     }

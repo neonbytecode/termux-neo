@@ -10,6 +10,7 @@ on:
   pull_request:
     branches:
       - neo/main
+  workflow_dispatch:
 
 concurrency:
   group: neo-ci-${{ github.ref }}
@@ -22,11 +23,13 @@ jobs:
       - name: Clone repository
         uses: actions/checkout@v6
 
-      - name: Setup java 17
+      # JDK 21, not 17: AGP 8.13 wants 17+ but the Gradle 9.2 wrapper and the JBR the app is
+      # developed against both work here, and 17 has no longer been exercised locally.
+      - name: Setup java 21
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: gradle
 
       - name: Build debug APKs
@@ -37,9 +40,53 @@ jobs:
 
       - name: Upload test reports on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: test-reports
           path: |
             app/build/reports/tests
             terminal-emulator/build/reports/tests
+
+  # The emulator smoke test. Manual only: it needs a KVM-capable runner and takes several
+  # minutes, so it must not block a push.
+  smoke:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v6
+
+      - name: Setup java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: gradle
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --console=plain
+
+      - name: Run emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: arm64-v8a
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          # Keycombination (used for the palette and drawer shortcuts) needs API 31+.
+          script: scripts/smoke.sh --no-build
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: smoke-screenshots
+          path: build/smoke

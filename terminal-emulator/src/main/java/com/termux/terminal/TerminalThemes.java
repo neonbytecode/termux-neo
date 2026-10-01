@@ -60,12 +60,31 @@ public final class TerminalThemes {
         new Theme("Catppuccin Latte",
             new int[]{0x5c5f77, 0xd20f39, 0x40a02b, 0xdf8e1d, 0x1e66f5, 0xea76cb, 0x179299, 0xacb0be,
                 0x6c6f85, 0xd20f39, 0x40a02b, 0xdf8e1d, 0x1e66f5, 0xea76cb, 0x179299, 0xbcc0cc},
-            0x4c4f69, 0xeff1f5, 0xdc8a78),
+            0x4c4f69, 0xeff1f5, 0xae4c40),
         new Theme("Solarized Light",
             new int[]{0x073642, 0xdc322f, 0x859900, 0xb58900, 0x268bd2, 0xd33682, 0x2aa198, 0xeee8d5,
                 0x002b36, 0xcb4b16, 0x586e75, 0x657b83, 0x839496, 0x6c71c4, 0x93a1a1, 0xfdf6e3},
-            0x657b83, 0xfdf6e3, 0x586e75),
+            // The canonical Solarized base0 (#839496) is only 2.9:1 on the light background, and
+            // base00 (#657b83) 4.1:1, so the foreground uses base01 (#586e75) to stay readable.
+            0x586e75, 0xfdf6e3, 0xcb4b16),
     };
+
+    /**
+     * The modern light palette used when the picker is on {@link #AUTO} and the system is in light
+     * mode: the 16 ANSI colors, then foreground, background and cursor.
+     *
+     * <p>Its "bright white" is a mid grey rather than true white, so that a program printing white
+     * stays readable on a white background. That is a deliberate deviation from the ANSI default.
+     */
+    private static final int[] LIGHT_PALETTE = {
+        0xff24233a, 0xffd7263d, 0xff12906b, 0xffb7791f, 0xff3b5bdb, 0xffae3ec9, 0xff0c8599, 0xffcfd2e0,
+        0xff5c5f7a, 0xffe8556b, 0xff25b27f, 0xffd9971f, 0xff5c7cfa, 0xffc05ddb, 0xff22a6b8, 0xff8b8fa8,
+        0xff24233a, 0xfffafafc, 0xff4f46e5};
+
+    /** A copy of {@link #LIGHT_PALETTE}: the 16 ANSI colors, then foreground, background and cursor. */
+    public static int[] lightPalette() {
+        return LIGHT_PALETTE.clone();
+    }
 
     private TerminalThemes() {}
 
