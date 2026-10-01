@@ -22,13 +22,16 @@ import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.TermuxTerminalViewClient;
+import com.termux.shared.termux.TermuxConstants;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
 import com.termux.terminal.TerminalSession;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 
 /**
  * Fuzzy-searchable list of app actions. Open with Ctrl+Alt+O or from the long-press menu.
@@ -37,13 +40,22 @@ import java.util.Locale;
 public final class CommandPalette {
 
     private static final class Command {
+        final PaletteSearch.Entry entry;
         final String title;
         final String hint;
         final Runnable action;
+        /** Shell history is not tracked as usage: it would bloat the preferences. */
+        final boolean trackUsage;
 
         Command(String title, String hint, Runnable action) {
+            this(title, title, hint, false, true, action);
+        }
+
+        Command(String id, String title, String hint, boolean hiddenWhenEmpty, boolean trackUsage, Runnable action) {
+            this.entry = new PaletteSearch.Entry(id, title, hiddenWhenEmpty);
             this.title = title;
             this.hint = hint;
+            this.trackUsage = trackUsage;
             this.action = action;
         }
     }
@@ -52,7 +64,10 @@ public final class CommandPalette {
 
     public static void show(final TermuxActivity activity) {
         final List<Command> all = buildCommands(activity);
-        final List<Command> shown = new ArrayList<>(all);
+        final PaletteStore store = new PaletteStore(activity);
+        final Map<String, PaletteSearch.Usage> usage = store.load();
+        final List<Command> shown = new ArrayList<>();
+        refresh(all, shown, "", usage);
 
         final int surface = activity.getChromeSurface();
         final int text = activity.getChromeText();
@@ -115,9 +130,7 @@ public final class CommandPalette {
         };
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, position, id) -> {
-            Command command = adapter.getItem(position);
-            dialog.dismiss();
-            if (command != null) command.action.run();
+            run(dialog, store, adapter.getItem(position));
         });
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -127,17 +140,13 @@ public final class CommandPalette {
 
             @Override
             public void afterTextChanged(Editable s) {
-                filter(all, shown, s.toString());
+                refresh(all, shown, s.toString(), usage);
                 adapter.notifyDataSetChanged();
             }
         });
         // Enter runs the top match.
         input.setOnEditorActionListener((v, actionId, event) -> {
-            if (!shown.isEmpty()) {
-                Command command = shown.get(0);
-                dialog.dismiss();
-                command.action.run();
-            }
+            if (!shown.isEmpty()) run(dialog, store, shown.get(0));
             return true;
         });
 
@@ -157,36 +166,36 @@ public final class CommandPalette {
         input.requestFocus();
     }
 
-    /** Subsequence match, ranked by how early and how contiguous the match is. */
-    static void filter(List<Command> all, List<Command> out, String query) {
-        out.clear();
-        String needle = query.trim().toLowerCase(Locale.ROOT);
-        if (needle.isEmpty()) {
-            out.addAll(all);
-            return;
-        }
-        final List<int[]> scored = new ArrayList<>();
-        for (int i = 0; i < all.size(); i++) {
-            int score = score(all.get(i).title.toLowerCase(Locale.ROOT), needle);
-            if (score >= 0) scored.add(new int[]{score, i});
-        }
-        Collections.sort(scored, (a, b) -> a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]));
-        for (int[] entry : scored) out.add(all.get(entry[1]));
+    private static void run(Dialog dialog, PaletteStore store, Command command) {
+        dialog.dismiss();
+        if (command == null) return;
+        if (command.trackUsage) store.record(command.entry.id);
+        command.action.run();
     }
 
-    /** Lower is better; -1 if {@code needle} is not a subsequence of {@code haystack}. */
-    static int score(String haystack, String needle) {
-        int score = 0;
-        int position = 0;
-        int previous = -1;
-        for (int i = 0; i < needle.length(); i++) {
-            int found = haystack.indexOf(needle.charAt(i), position);
-            if (found < 0) return -1;
-            score += (found - previous - 1) * 2 + (previous < 0 ? found : 0);
-            previous = found;
-            position = found + 1;
+    private static void refresh(List<Command> all, List<Command> out, String query, Map<String, PaletteSearch.Usage> usage) {
+        List<PaletteSearch.Entry> entries = new ArrayList<>(all.size());
+        for (Command command : all) entries.add(command.entry);
+        out.clear();
+        for (int index : PaletteSearch.search(entries, query, usage)) out.add(all.get(index));
+    }
+
+    private static String readTail(File file, int maxBytes) {
+        try {
+            if (!file.isFile()) return "";
+            byte[] bytes = Files.readAllBytes(file.toPath());
+            int start = Math.max(0, bytes.length - maxBytes);
+            return new String(bytes, start, bytes.length - start, StandardCharsets.UTF_8);
+        } catch (java.io.IOException | OutOfMemoryError e) {
+            return "";
         }
-        return score;
+    }
+
+    /** Send text to the session as if typed; {@code enter} also presses Enter. */
+    private static void sendText(TerminalSession session, String text, boolean enter) {
+        if (session == null) return;
+        byte[] bytes = (enter ? text + "\r" : text).getBytes(StandardCharsets.UTF_8);
+        session.write(bytes, 0, bytes.length);
     }
 
     private static List<Command> buildCommands(final TermuxActivity activity) {
@@ -199,7 +208,8 @@ public final class CommandPalette {
         commands.add(new Command("New failsafe session", "", () -> sessions.addNewSession(true, null)));
         commands.add(new Command("Next session", "Ctrl+Alt+N", () -> sessions.switchToSession(true)));
         commands.add(new Command("Previous session", "Ctrl+Alt+P", () -> sessions.switchToSession(false)));
-        commands.add(new Command("Rename session", "Ctrl+Alt+R", () -> sessions.renameSession(current)));
+        if (current != null)
+            commands.add(new Command("Rename session", "Ctrl+Alt+R", () -> sessions.renameSession(current)));
 
         if (activity.getTermuxService() != null) {
             List<TermuxSession> running = activity.getTermuxService().getTermuxSessions();
@@ -225,9 +235,28 @@ public final class CommandPalette {
         commands.add(new Command("Select URL", "Ctrl+Alt+U", view::showUrlSelection));
         commands.add(new Command("Share transcript", "", view::shareSessionTranscript));
         commands.add(new Command("Toggle keep screen on", "", activity::toggleKeepScreenOn));
-        commands.add(new Command("Reset terminal", "", () -> activity.onResetTerminalSession(current)));
-        commands.add(new Command("Kill process", "", () -> activity.showKillSessionDialog(current)));
+        if (current != null) {
+            commands.add(new Command("Reset terminal", "", () -> activity.onResetTerminalSession(current)));
+            commands.add(new Command("Kill process", "", () -> activity.showKillSessionDialog(current)));
+        }
         commands.add(new Command("Open session drawer", "Ctrl+Alt+→", () -> activity.getDrawer().openDrawer(Gravity.START)));
+        // User snippets (~/.termux/snippets) and an "edit" entry to create/change them.
+        File snippetsFile = new File(TermuxConstants.TERMUX_HOME_DIR, ".termux/snippets");
+        for (PaletteSources.Snippet snippet : PaletteSources.parseSnippets(readTail(snippetsFile, 64 * 1024))) {
+            commands.add(new Command("snip:" + snippet.name, snippet.name, snippet.run ? "snippet" : "snippet ⏎",
+                false, true, () -> sendText(current, snippet.command, snippet.run)));
+        }
+        if (current != null) {
+            commands.add(new Command("Edit snippets", "~/.termux/snippets",
+                () -> sendText(current, "mkdir -p ~/.termux && ${EDITOR:-nano} ~/.termux/snippets", true)));
+
+            // Shell history is searchable but hidden until you type, and is typed (not run) so you can edit it.
+            File history = new File(TermuxConstants.TERMUX_HOME_DIR, ".bash_history");
+            for (String line : PaletteSources.parseHistory(readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT)) {
+                String title = "$ " + (line.length() > 80 ? line.substring(0, 79) + "…" : line);
+                commands.add(new Command("hist:" + line, title, "history", true, false, () -> sendText(current, line, false)));
+            }
+        }
         commands.add(new Command("Settings", "", () -> activity.startActivity(new Intent(activity, SettingsActivity.class))));
         commands.add(new Command("Help", "", () -> activity.startActivity(new Intent(activity, HelpActivity.class))));
         return commands;
