@@ -83,6 +83,7 @@
     <string name="title_confirm_kill_process">Really kill this session?</string>
 
     <string name="action_style_terminal">Theme</string>
+    <string name="action_command_palette">Command palette</string>
     <string name="action_choose_theme">Choose terminal theme</string>
     <string name="action_more_styles">More…</string>
     <string name="action_toggle_keep_screen_on">Keep screen on</string>

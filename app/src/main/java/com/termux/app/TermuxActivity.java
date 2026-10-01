@@ -188,6 +188,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private static final int CONTEXT_MENU_HELP_ID = 7;
     private static final int CONTEXT_MENU_SETTINGS_ID = 8;
     private static final int CONTEXT_MENU_REPORT_ID = 9;
+    private static final int CONTEXT_MENU_PALETTE_ID = 12;
 
     private static final String ARG_TERMINAL_TOOLBAR_TEXT_INPUT = "terminal_toolbar_text_input";
     private static final String ARG_ACTIVITY_RECREATED = "activity_recreated";
@@ -636,6 +637,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         boolean autoFillEnabled = mTerminalView.isAutoFillEnabled();
 
+        menu.add(Menu.NONE, CONTEXT_MENU_PALETTE_ID, Menu.NONE, R.string.action_command_palette);
         menu.add(Menu.NONE, CONTEXT_MENU_SELECT_URL_ID, Menu.NONE, R.string.action_select_url);
         menu.add(Menu.NONE, CONTEXT_MENU_SHARE_TRANSCRIPT_ID, Menu.NONE, R.string.action_share_transcript);
         if (!DataUtils.isNullOrEmpty(mTerminalView.getStoredSelectedText()))
@@ -665,6 +667,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         TerminalSession session = getCurrentSession();
 
         switch (item.getItemId()) {
+            case CONTEXT_MENU_PALETTE_ID:
+                CommandPalette.show(this);
+                return true;
             case CONTEXT_MENU_SELECT_URL_ID:
                 mTermuxTerminalViewClient.showUrlSelection();
                 return true;
@@ -713,7 +718,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         mTerminalView.onContextMenuClosed(menu);
     }
 
-    private void showKillSessionDialog(TerminalSession session) {
+    public void showKillSessionDialog(TerminalSession session) {
         if (session == null) return;
 
         final AlertDialog.Builder b = new AlertDialog.Builder(this);
@@ -727,7 +732,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         b.show();
     }
 
-    private void onResetTerminalSession(TerminalSession session) {
+    public void onResetTerminalSession(TerminalSession session) {
         if (session != null) {
             session.reset();
             showToast(getResources().getString(R.string.msg_terminal_reset), true);
@@ -737,7 +742,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         }
     }
 
-    private void showThemePicker() {
+    public void showThemePicker() {
         final String[] names = com.termux.terminal.TerminalThemes.names();
         String current = mTermuxTerminalSessionActivityClient.getSavedThemeName();
         int checked = java.util.Arrays.asList(names).indexOf(current);
@@ -766,7 +771,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 .setNegativeButton(android.R.string.cancel, null).show();
         }
     }
-    private void toggleKeepScreenOn() {
+    public void toggleKeepScreenOn() {
         if (mTerminalView.getKeepScreenOn()) {
             mTerminalView.setKeepScreenOn(false);
             mPreferences.setKeepScreenOn(false);
@@ -853,10 +858,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     }
 
     /** Chrome (non-terminal UI) colors, derived from the chosen terminal theme or the app palette. */
-    private int mChromeText, mChromeAccent, mChromeError;
+    private int mChromeText, mChromeAccent, mChromeError, mChromeSurface;
 
     public int getChromeText() { return mChromeText != 0 ? mChromeText : androidx.core.content.ContextCompat.getColor(this, R.color.neo_text); }
     public int getChromeAccent() { return mChromeAccent != 0 ? mChromeAccent : androidx.core.content.ContextCompat.getColor(this, R.color.neo_accent); }
+    public int getChromeSurface() { return mChromeSurface != 0 ? mChromeSurface : androidx.core.content.ContextCompat.getColor(this, R.color.neo_surface); }
     public int getChromeError() { return mChromeError != 0 ? mChromeError : androidx.core.content.ContextCompat.getColor(this, R.color.neo_error); }
 
     private static int blend(int from, int to, float amount) {
@@ -879,7 +885,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             accent = androidx.core.content.ContextCompat.getColor(this, R.color.neo_accent);
             accent2 = androidx.core.content.ContextCompat.getColor(this, R.color.neo_accent2);
             error = androidx.core.content.ContextCompat.getColor(this, R.color.neo_error);
-            mChromeText = mChromeAccent = mChromeError = 0;
+            mChromeText = mChromeAccent = mChromeError = mChromeSurface = 0;
         } else {
             bg = theme[17];
             text = theme[16];
@@ -891,6 +897,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             mChromeText = text;
             mChromeAccent = accent;
             mChromeError = error;
+            mChromeSurface = surface;
         }
         boolean lightBg = com.termux.terminal.TerminalColors.getPerceivedBrightnessOfColor(bg) >= 130;
 
