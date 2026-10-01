@@ -252,7 +252,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         setToggleKeyboardView();
 
-        setCommandFabView();
 
         registerForContextMenu(mTerminalView);
 
@@ -604,19 +603,6 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         findViewById(R.id.toggle_keyboard_button).setOnLongClickListener(v -> {
             toggleTerminalToolbar();
-            return true;
-        });
-    }
-
-    private void setCommandFabView() {
-        View commandFab = findViewById(R.id.command_fab);
-        if (commandFab == null) return;
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            commandFab.setTooltipText(getString(R.string.action_command_palette_tooltip));
-        }
-        commandFab.setOnClickListener(v -> CommandPalette.show(this));
-        commandFab.setOnLongClickListener(v -> {
-            mTermuxTerminalSessionActivityClient.addNewSession(false, null);
             return true;
         });
     }

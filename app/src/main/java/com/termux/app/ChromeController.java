@@ -73,15 +73,6 @@ public final class ChromeController {
                 drawer.setLayoutParams(params);
             }
         }
-        View commandFab = activity.findViewById(R.id.command_fab);
-        if (commandFab != null) {
-            commandFab.setBackground(NeoSurfaceFactory.interactive(activity, scheme, true));
-            if (commandFab instanceof android.widget.TextView) {
-                ((android.widget.TextView) commandFab).setTextColor(scheme.accent);
-            }
-            commandFab.setElevation(NeoEffects.reduced(activity) ? 0f : NeoTokens.dp(activity.getResources(), design.glass ? 8 : 4));
-            commandFab.setOnClickListener(v -> CommandPalette.show(activity));
-        }
         ImageButton settings = activity.findViewById(R.id.settings_button);
         if (settings != null) settings.setColorFilter(scheme.accent);
         for (int id : new int[]{R.id.toggle_keyboard_button, R.id.new_session_button}) {
