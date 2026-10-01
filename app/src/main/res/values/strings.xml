@@ -85,7 +85,6 @@
     <string name="action_style_terminal">Theme</string>
     <string name="action_command_palette">Command palette</string>
     <string name="action_choose_theme">Choose terminal theme</string>
-    <string name="action_more_styles">More…</string>
     <!-- Accessibility labels for the session tab strip. -->
     <string name="action_new_session_tab">New session</string>
     <string name="session_tab_description">Session %1$d, %2$s</string>
@@ -125,8 +124,6 @@
     <string name="msg_generating_report">Generating Report</string>
     <string name="msg_add_termux_debug_info">Add termux debug info to report?</string>
 
-    <string name="error_styling_not_installed">The &TERMUX_STYLING_APP_NAME; Plugin App is not installed.</string>
-    <string name="action_styling_install">Install</string>
 
 
 
