@@ -213,6 +213,12 @@ public final class CommandPalette {
         }
 
         commands.add(new Command("Change theme…", "", activity::showThemePicker));
+        final boolean promptOn = NeonPrompt.isInstalled();
+        commands.add(new Command(promptOn ? "Remove neon prompt" : "Install neon prompt", "~/.bashrc", () -> {
+            String error = NeonPrompt.setInstalled(!promptOn);
+            activity.showToast(error != null ? error
+                : (promptOn ? "Neon prompt removed. Open a new session." : "Neon prompt installed. Open a new session."), true);
+        }));
         commands.add(new Command("Toggle keyboard", "Ctrl+Alt+K", view::onToggleSoftKeyboardRequest));
         commands.add(new Command("Increase font size", "Ctrl+Alt++", () -> view.changeFontSize(true)));
         commands.add(new Command("Decrease font size", "Ctrl+Alt+-", () -> view.changeFontSize(false)));
