@@ -1,28 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neon prompt glyph: cyan chevron and magenta cursor bar. Kept inside the 66dp adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:height="108dp"
     android:width="108dp"
+    android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Keep in sync with non-adaptive ic_launcher.xml -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,38
-                          h6
-                          l12,16
-                          l-12,16
-                          h-6
-                          l12,-16
-                          "
-        />
-
+        android:fillColor="#00000000"
+        android:pathData="M36,38 L54,54 L36,70"
+        android:strokeColor="#00F0FF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M56,66
-                          h18
-                          v4
-                          h-18
-                          "
-        />
-
+        android:fillColor="#00000000"
+        android:pathData="M60,71 L77,71"
+        android:strokeColor="#FF2BD6"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
 </vector>
