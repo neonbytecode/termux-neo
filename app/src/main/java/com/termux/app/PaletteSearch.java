@@ -40,7 +40,7 @@ public final class PaletteSearch {
     static final int USAGE_BONUS = 2;
     static final int MAX_USAGE_BONUS_USES = 5;
     /** Extra cost for a character matched in the middle of a word rather than at its start. */
-    static final int MID_WORD_PENALTY = 6;
+    static final int MID_WORD_PENALTY = 12;
 
     private PaletteSearch() {}
 
@@ -55,8 +55,11 @@ public final class PaletteSearch {
         for (int i = 0; i < needle.length(); i++) {
             int found = haystack.indexOf(needle.charAt(i), position);
             if (found < 0) return -1;
-            score += (found - previous - 1) * 2 + (previous < 0 ? found : 0);
-            if (found > 0 && haystack.charAt(found - 1) != ' ') score += MID_WORD_PENALTY;
+            boolean continuesRun = previous >= 0 && found == previous + 1;
+            // The first character costs its position; later ones cost twice the gap they skip.
+            score += previous < 0 ? found : (found - previous - 1) * 2;
+            // Starting a run in the middle of a word is worse than at a word start; continuing one is free.
+            if (!continuesRun && found > 0 && haystack.charAt(found - 1) != ' ') score += MID_WORD_PENALTY;
             previous = found;
             position = found + 1;
         }

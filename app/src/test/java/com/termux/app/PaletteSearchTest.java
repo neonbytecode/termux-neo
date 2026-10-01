@@ -51,6 +51,13 @@ public class PaletteSearchTest {
     }
 
     @Test
+    public void wordPrefixBeatsEarlierMidWordRun() {
+        // "th" is a prefix of "theme" but only appears inside "Switch", which starts earlier.
+        List<PaletteSearch.Entry> list = entries("Switch to session [1]", "Change theme…");
+        assertEquals("Change theme…", titles(list, PaletteSearch.search(list, "th", new HashMap<>())).get(0));
+    }
+
+    @Test
     public void emptyQueryShowsRecentFirstThenDefaultOrder() {
         List<PaletteSearch.Entry> list = entries("A", "B", "C", "D");
         Map<String, PaletteSearch.Usage> usage = new HashMap<>();

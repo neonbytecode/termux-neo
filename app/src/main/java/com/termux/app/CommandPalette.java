@@ -3,7 +3,6 @@ package com.termux.app;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -81,14 +80,11 @@ public final class CommandPalette {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(12 * density);
         root.setPadding(pad, pad, pad, pad);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(surface);
-        background.setCornerRadius(16 * density);
-        background.setStroke(Math.round(1.5f * density), accent);
-        root.setBackground(background);
+        root.setBackground(new ChamferDrawable(surface, accent, 1.5f * density, 16 * density));
 
         final EditText input = new EditText(activity);
-        input.setHint("Type a command…");
+        input.setHint("> TYPE A COMMAND");
+        input.setTypeface(android.graphics.Typeface.MONOSPACE);
         input.setSingleLine(true);
         input.setTextColor(text);
         input.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, 0x80));

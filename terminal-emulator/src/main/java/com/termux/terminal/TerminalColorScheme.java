@@ -11,23 +11,23 @@ import java.util.Properties;
  */
 public final class TerminalColorScheme {
 
-    /** http://upload.wikimedia.org/wikipedia/en/1/15/Xterm_256color_chart.svg, with a cyberpunk neon palette for dark mode. */
+    /** http://upload.wikimedia.org/wikipedia/en/1/15/Xterm_256color_chart.svg, with a Cyberpunk 2077 palette (yellow, cyan, red on near-black) for dark mode. */
     private static final int[] DEFAULT_COLORSCHEME = {
         // 16 original colors. First 8 are dim.
-        0xff120b1f, // dim black
-        0xffff3860, // dim red
-        0xff39ff88, // dim green
+        0xff14141c, // dim black
+        0xffff003c, // dim red
+        0xff00ff9f, // dim green
         0xfffcee0a, // dim yellow
-        0xff4d7cff, // dim blue
+        0xff00a8ff, // dim blue
         0xffff2bd6, // dim magenta
         0xff00f0ff, // dim cyan
-        0xffd8d0f5, // dim white
-        0xff4a3a7a, // bright black
-        0xffff6b8b, // bright red
-        0xff7cffb0, // bright green
-        0xfffff56b, // bright yellow
-        0xff7fa2ff, // bright blue
-        0xffff7bea, // bright magenta
+        0xffd8d6c4, // dim white
+        0xff4a4a5c, // bright black
+        0xffff4d6d, // bright red
+        0xff5cffb8, // bright green
+        0xfffff55c, // bright yellow
+        0xff4dc3ff, // bright blue
+        0xffff6be8, // bright magenta
         0xff6bf7ff, // bright cyan
         0xffffffff, // bright white
 
@@ -56,7 +56,7 @@ public final class TerminalColorScheme {
         0xff808080, 0xff8a8a8a, 0xff949494, 0xff9e9e9e, 0xffa8a8a8, 0xffb2b2b2, 0xffbcbcbc, 0xffc6c6c6, 0xffd0d0d0, 0xffdadada, 0xffe4e4e4, 0xffeeeeee,
 
         // COLOR_INDEX_DEFAULT_FOREGROUND, COLOR_INDEX_DEFAULT_BACKGROUND and COLOR_INDEX_DEFAULT_CURSOR:
-        0xffe6e1ff, 0xff0a0612, 0xff00f0ff};
+        0xfff2f0dc, 0xff08080d, 0xfffcee0a};
 
     /** Modern light palette: the 16 ANSI colors, then foreground, background and cursor. */
     private static final int[] LIGHT_COLORS = {

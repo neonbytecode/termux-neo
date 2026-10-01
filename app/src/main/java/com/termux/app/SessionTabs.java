@@ -1,7 +1,5 @@
 package com.termux.app;
 
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -88,15 +86,12 @@ public final class SessionTabs {
         int h = Math.round(12 * density), v = Math.round(6 * density);
         tab.setPadding(h, v, h, v);
 
-        GradientDrawable background = new GradientDrawable();
-        background.setCornerRadius(14 * density);
-        if (selected) {
-            background.setColor(ColorUtils.setAlphaComponent(accent, 0x24));
-            background.setStroke(Math.round(density), accent);
-        } else {
-            background.setColor(Color.TRANSPARENT);
-        }
-        tab.setBackground(background);
+        tab.setAllCaps(true);
+        tab.setLetterSpacing(0.08f);
+        tab.setTypeface(android.graphics.Typeface.MONOSPACE, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        tab.setBackground(selected
+            ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 7 * density)
+            : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, 0x55), density, 7 * density));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMargins(Math.round(4 * density), 0, Math.round(4 * density), 0);

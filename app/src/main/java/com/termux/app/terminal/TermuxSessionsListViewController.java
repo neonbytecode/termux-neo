@@ -86,19 +86,15 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         return sessionRowView;
     }
 
-    /** Rounded row background: tinted accent outline when selected, plain ripple otherwise. */
+    /** Cut-corner row background: filled accent outline when selected, faint outline otherwise. */
     private android.graphics.drawable.Drawable buildRowBackground(int accent) {
         float density = mActivity.getResources().getDisplayMetrics().density;
         int inset = Math.round(8 * density), vInset = Math.round(3 * density);
 
-        android.graphics.drawable.GradientDrawable selected = new android.graphics.drawable.GradientDrawable();
-        selected.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x24));
-        selected.setStroke(Math.round(density), accent);
-        selected.setCornerRadius(12 * density);
-
-        android.graphics.drawable.GradientDrawable idle = new android.graphics.drawable.GradientDrawable();
-        idle.setColor(android.graphics.Color.TRANSPARENT);
-        idle.setCornerRadius(12 * density);
+        android.graphics.drawable.Drawable selected = new com.termux.app.ChamferDrawable(
+            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 9 * density);
+        android.graphics.drawable.Drawable idle = new com.termux.app.ChamferDrawable(
+            0, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x33), density, 9 * density);
 
         android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
         states.addState(new int[]{android.R.attr.state_activated},

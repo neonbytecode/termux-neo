@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Neon prompt glyph: cyan chevron and magenta cursor bar. Kept inside the 66dp adaptive-icon safe zone. -->
+<!-- Prompt glyph: yellow chevron and cyan cursor bar (Cyberpunk 2077 palette). Kept inside the 66dp adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -8,14 +8,14 @@
     <path
         android:fillColor="#00000000"
         android:pathData="M36,38 L54,54 L36,70"
-        android:strokeColor="#00F0FF"
+        android:strokeColor="#FCEE0A"
         android:strokeWidth="7"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:fillColor="#00000000"
         android:pathData="M60,71 L77,71"
-        android:strokeColor="#FF2BD6"
+        android:strokeColor="#00F0FF"
         android:strokeWidth="7"
         android:strokeLineCap="round" />
 </vector>

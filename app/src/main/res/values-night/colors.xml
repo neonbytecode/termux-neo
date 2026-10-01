@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Cyberpunk dark neon. -->
-    <color name="neo_bg">#FF0A0612</color>
-    <color name="neo_surface">#FF120B1F</color>
-    <color name="neo_surface_raised">#FF1C1033</color>
-    <color name="neo_outline">#FF3A2466</color>
-    <color name="neo_text">#FFE6E1FF</color>
-    <color name="neo_text_dim">#FF8A7FB8</color>
-    <color name="neo_accent">#FF00F0FF</color>
-    <color name="neo_accent2">#FFFF2BD6</color>
-    <color name="neo_accent_12">#2400F0FF</color>
-    <color name="neo_error">#FFFF3860</color>
+    <!-- Cyberpunk 2077: signature yellow and cyan on near-black, red for alerts. -->
+    <color name="neo_bg">#FF08080D</color>
+    <color name="neo_surface">#FF101018</color>
+    <color name="neo_surface_raised">#FF1B1B27</color>
+    <color name="neo_outline">#FF3A3A4D</color>
+    <color name="neo_text">#FFF2F0DC</color>
+    <color name="neo_text_dim">#FF8C8A78</color>
+    <color name="neo_accent">#FFFCEE0A</color>
+    <color name="neo_accent2">#FF00F0FF</color>
+    <color name="neo_accent_12">#24FCEE0A</color>
+    <color name="neo_error">#FFFF003C</color>
 </resources>
