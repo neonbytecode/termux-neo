@@ -16,7 +16,7 @@ public class ChrootDistroTest {
     public void notInstalledOffersOnlyInstallAndRootCheck() {
         List<ShellAction> items = ChrootDistro.items(false);
         assertEquals(2, items.size());
-        assertTrue(items.get(0).command.contains("pip install chroot-distro"));
+        assertTrue(items.get(0).command.contains("python -m pip install chroot-distro"));
         assertEquals("su -c id", items.get(1).command);
     }
 
@@ -42,7 +42,8 @@ public class ChrootDistroTest {
     @Test
     public void rootLevelAndInstallingCommandsAreNeverAutoRun() {
         String[] mustBeReviewed = {"pkg ", "pip ", "chroot-distro install", "chroot-distro login",
-            "chroot-distro remove", "chroot-distro backup", "chroot-distro restore", "chroot-distro search"};
+            "chroot-distro run", "chroot-distro remove", "chroot-distro backup", "chroot-distro restore",
+            "chroot-distro diff", "chroot-distro build", "chroot-distro setup", "chroot-distro search"};
         for (boolean installed : new boolean[]{false, true}) {
             for (ShellAction item : ChrootDistro.items(installed)) {
                 for (String prefix : mustBeReviewed) {

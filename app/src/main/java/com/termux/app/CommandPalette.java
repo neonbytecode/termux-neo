@@ -29,8 +29,10 @@ import com.termux.terminal.TerminalSession;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -44,19 +46,33 @@ public final class CommandPalette {
         final String title;
         final String hint;
         final Runnable action;
+        final String categoryKey;
+        final boolean category;
         /** Shell history is not tracked as usage: it would bloat the preferences. */
         final boolean trackUsage;
 
         Command(String title, String hint, Runnable action) {
-            this(title, title, hint, false, true, action);
+            this(title, title, hint, false, true, action, null, false);
         }
 
         Command(String id, String title, String hint, boolean hiddenWhenEmpty, boolean trackUsage, Runnable action) {
+            this(id, title, hint, hiddenWhenEmpty, trackUsage, action, null, false);
+        }
+
+        Command(String id, String title, String hint, boolean hiddenWhenEmpty, boolean trackUsage,
+                Runnable action, String categoryKey, boolean category) {
             this.entry = new PaletteSearch.Entry(id, title, hiddenWhenEmpty);
             this.title = title;
             this.hint = hint;
             this.trackUsage = trackUsage;
             this.action = action;
+            this.categoryKey = categoryKey;
+            this.category = category;
+        }
+
+        static Command category(String key, String title) {
+            return new Command("category:" + key, "▸ " + title, "tap to expand", false, false,
+                () -> {}, key, true);
         }
     }
 
@@ -110,7 +126,8 @@ public final class CommandPalette {
         final PaletteStore store = new PaletteStore(activity);
         final Map<String, PaletteSearch.Usage> usage = store.load();
         final List<Command> shown = new ArrayList<>();
-        refresh(all, shown, "", usage);
+        final Set<String> expandedCategories = new HashSet<>();
+        refresh(all, shown, "", usage, expandedCategories);
 
         final int surface = activity.getChromeSurface();
         final int text = activity.getChromeText();
@@ -196,7 +213,6 @@ public final class CommandPalette {
             }
         };
         list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, view, position, id) -> run(dialog, store, adapter.getItem(position)));
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // Footer: result count on the left, key hints on the right.
@@ -212,6 +228,17 @@ public final class CommandPalette {
             footer.setText(shown.size() + (shown.size() == 1 ? " result" : " results") + "   \u2191\u2193 move   \u23ce run   esc close");
             if (!shown.isEmpty()) list.setSelection(selected[0]);
         };
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            Command command = adapter.getItem(position);
+            if (command != null && command.category) {
+                if (!expandedCategories.add(command.categoryKey)) expandedCategories.remove(command.categoryKey);
+                refresh(all, shown, input.getText().toString(), usage, expandedCategories);
+                selected[0] = Math.min(selected[0], Math.max(0, shown.size() - 1));
+                update.run();
+            } else {
+                run(dialog, store, command);
+            }
+        });
         update.run();
 
         input.addTextChangedListener(new TextWatcher() {
@@ -220,7 +247,7 @@ public final class CommandPalette {
 
             @Override
             public void afterTextChanged(Editable s) {
-                refresh(all, shown, s.toString(), usage);
+                refresh(all, shown, s.toString(), usage, expandedCategories);
                 selected[0] = 0;
                 update.run();
             }
@@ -288,11 +315,32 @@ public final class CommandPalette {
         command.action.run();
     }
 
-    private static void refresh(List<Command> all, List<Command> out, String query, Map<String, PaletteSearch.Usage> usage) {
+    private static void refresh(List<Command> all, List<Command> out, String query,
+                                Map<String, PaletteSearch.Usage> usage, Set<String> expandedCategories) {
+        boolean searching = query != null && !query.trim().isEmpty();
         List<PaletteSearch.Entry> entries = new ArrayList<>(all.size());
-        for (Command command : all) entries.add(command.entry);
+        List<Command> candidates = new ArrayList<>(all.size());
+        for (Command command : all) {
+            String category = command.category ? command.categoryKey : categoryForTitle(command.title);
+            if (!command.category && !searching && category != null && !expandedCategories.contains(category)) continue;
+            entries.add(command.entry);
+            candidates.add(command);
+        }
         out.clear();
-        for (int index : PaletteSearch.search(entries, query, usage)) out.add(all.get(index));
+        for (int index : PaletteSearch.search(entries, query, usage)) out.add(candidates.get(index));
+    }
+
+    /** Keep the empty palette compact while making every command reachable by search. */
+    private static String categoryForTitle(String title) {
+        if (title.startsWith("Proot-Distro: ")) return "proot";
+        if (title.startsWith("Chroot-Distro: ")) return "chroot";
+        if (title.startsWith("New ") || title.startsWith("Next ") || title.startsWith("Previous ")
+            || title.startsWith("Rename session") || title.startsWith("Switch to session")
+            || title.startsWith("Open session drawer")) return "sessions";
+        if (title.contains("theme") || title.contains("neon prompt")) return "appearance";
+        if (title.startsWith("snip:") || title.startsWith("hist:") || title.equals("Edit snippets")) return "snippets";
+        if (title.equals("Settings") || title.equals("Help")) return "app";
+        return "terminal";
     }
 
     
@@ -330,6 +378,14 @@ public final class CommandPalette {
         final List<Command> commands = new ArrayList<>();
         final TermuxTerminalSessionActivityClient sessions = activity.getTermuxTerminalSessionClient();
         final TermuxTerminalViewClient view = activity.getTermuxTerminalViewClient();
+
+        commands.add(Command.category("sessions", "Sessions"));
+        commands.add(Command.category("appearance", "Appearance & themes"));
+        commands.add(Command.category("terminal", "Terminal tools"));
+        commands.add(Command.category("snippets", "Snippets & history"));
+        commands.add(Command.category("proot", "Proot-Distro"));
+        commands.add(Command.category("chroot", "Chroot-Distro"));
+        commands.add(Command.category("app", "App & help"));
 
         commands.add(new Command("New session", "Ctrl+Alt+C", () -> sessions.addNewSession(false, null)));
         commands.add(new Command("New failsafe session", "", () -> sessions.addNewSession(true, null)));

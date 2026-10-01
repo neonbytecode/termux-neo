@@ -30,9 +30,11 @@ public final class ProotDistro {
             return items;
         }
 
-        items.add(new ShellAction("Proot-Distro: List installed distros", BINARY + " list", true));
-        items.add(new ShellAction("Proot-Distro: Search Docker Hub…", BINARY + " search ", false));
-        items.add(new ShellAction("Proot-Distro: Install an image…", BINARY + " install ", false));
+   items.add(new ShellAction("Proot-Distro: List installed distros", BINARY + " list", true));
+   items.add(new ShellAction("Proot-Distro: List cached images", BINARY + " list --image", true));
+   items.add(new ShellAction("Proot-Distro: Help", BINARY + " help", true));
+   items.add(new ShellAction("Proot-Distro: Search Docker Hub…", BINARY + " search ", false));
+   items.add(new ShellAction("Proot-Distro: Install image or rootfs…", BINARY + " install ", false));
 
         // Log in to what is installed; offer to install what is not (catalog entries show up when searching).
         for (DistroCatalog.Distro distro : DistroCatalog.all()) {
@@ -44,13 +46,19 @@ public final class ProotDistro {
             }
         }
 
-        items.add(new ShellAction("Proot-Distro: Log in…", BINARY + " login ", false));
-        items.add(new ShellAction("Proot-Distro: Show running sessions", BINARY + " ps", true));
+   items.add(new ShellAction("Proot-Distro: Log in…", BINARY + " login ", false));
+   items.add(new ShellAction("Proot-Distro: Log in with shared home…", BINARY + " login --shared-home ", false));
+   items.add(new ShellAction("Proot-Distro: Run a command in a distro…", BINARY + " run ", false));
+   items.add(new ShellAction("Proot-Distro: Show running sessions", BINARY + " ps", true));
+   items.add(new ShellAction("Proot-Distro: Stop a running session…", BINARY + " kill ", false));
         items.add(new ShellAction("Proot-Distro: Back up a distro…", BINARY + " backup ", false));
         items.add(new ShellAction("Proot-Distro: Restore a distro…", BINARY + " restore ", false));
         items.add(new ShellAction("Proot-Distro: Rename a distro…", BINARY + " rename ", false));
         items.add(new ShellAction("Proot-Distro: Reset a distro…", BINARY + " reset ", false));
-        items.add(new ShellAction("Proot-Distro: Remove a distro…", BINARY + " remove ", false));
+   items.add(new ShellAction("Proot-Distro: Remove a distro…", BINARY + " remove ", false));
+   items.add(new ShellAction("Proot-Distro: Build a custom image…", BINARY + " build -t myapp:latest ", false));
+   items.add(new ShellAction("Proot-Distro: Sync a custom image…", BINARY + " sync ", false));
+   items.add(new ShellAction("Proot-Distro: Push files into a distro…", BINARY + " push ", false));
         items.add(new ShellAction("Proot-Distro: Clear download cache", BINARY + " clear-cache", false));
         items.add(new ShellAction("Proot-Distro: Update tool", "pkg upgrade -y proot-distro", false));
         return items;

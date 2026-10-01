@@ -51,9 +51,11 @@ public class ProotDistroTest {
 
     @Test
     public void everythingThatChangesStateIsOnlyTyped() {
-        String[] mustBeReviewed = {"pkg ", "proot-distro install", "proot-distro login", "proot-distro remove",
+        String[] mustBeReviewed = {"pkg ", "proot-distro install", "proot-distro login", "proot-distro run",
+            "proot-distro kill", "proot-distro remove",
             "proot-distro reset", "proot-distro rename", "proot-distro backup", "proot-distro restore",
-            "proot-distro clear-cache", "proot-distro search"};
+            "proot-distro build", "proot-distro sync", "proot-distro push", "proot-distro clear-cache",
+            "proot-distro search"};
         for (ShellAction item : ProotDistro.items(true, Collections.<String>emptySet())) {
             for (String prefix : mustBeReviewed) {
                 if (item.command.startsWith(prefix)) assertFalse(item.title + " must only be typed", item.enter);
@@ -66,6 +68,8 @@ public class ProotDistroTest {
         List<ShellAction> items = ProotDistro.items(true, Collections.<String>emptySet());
         assertTrue(find(items, "Proot-Distro: List installed distros").enter);
         assertTrue(find(items, "Proot-Distro: Show running sessions").enter);
+        assertTrue(find(items, "Proot-Distro: List cached images").enter);
+        assertTrue(find(items, "Proot-Distro: Help").enter);
     }
 
     @Test
