@@ -40,8 +40,10 @@ public final class RemoteCatalog {
         // Serving this device out to the network.
         items.add(new ShellAction("Remote: Serve a folder over HTTP", "python -m http.server 8000", true));
         items.add(new ShellAction("Remote: Stop the HTTP server", "pkill -f 'http.server'", false));
-        items.add(new ShellAction("Remote: Check an open port", "nc -zv ", false));
-        items.add(new ShellAction("Remote: Receive a file with netcat", "nc -l -p 9000 > ", false));
+        // The netcat package installs a netcat-openbsd binary and no "nc", so these have to call
+        // it by the name that is actually on the PATH.
+        items.add(new ShellAction("Remote: Check an open port", "netcat-openbsd -zv ", false));
+        items.add(new ShellAction("Remote: Receive a file with netcat", "netcat-openbsd -l -p 9000 > ", false));
         return items;
     }
 }

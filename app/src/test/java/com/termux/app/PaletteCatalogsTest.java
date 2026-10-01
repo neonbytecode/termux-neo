@@ -7,7 +7,10 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The bulk palette catalogs are lists of shell commands, and the one property that matters across
@@ -23,8 +26,8 @@ public class PaletteCatalogsTest {
         "termux-sms-send", "termux-telephony-call", "termux-notification ", "termux-tts-speak",
         "termux-share", "termux-toast", "termux-camera-photo", "termux-wallpaper", "termux-torch",
         "termux-microphone-record", "pkill", "kill ", "sd ", "sed -i", "ssh-keygen -R", "ssh-keygen -t",
-        "ssh-copy-id", "scp", "rsync", "ssh ", "sftp", "nc ", "proot-distro clear-cache",
-        "termux-keep-screen-on stop", "termux-wake-unlock", "logcat -c",
+        "ssh-copy-id", "scp", "rsync", "ssh ", "sftp", "netcat-openbsd", "proot-distro clear-cache",
+        "termux-wake-unlock", "logcat -c",
     };
 
     /** True when any command containing {@code needle} is set to run on tap. */
@@ -68,6 +71,51 @@ public class PaletteCatalogsTest {
     @Test
     public void termuxApiNeverRunsSomethingThatEmitsOrErases() {
         assertNothingDangerousRuns(TermuxApiCatalog.items(true, true), "Termux:API");
+    }
+
+    @Test
+    public void termuxApiEntriesUseCommandsThatExist() {
+        // The binaries termux-api installs, read from the repository Contents index. Every entry
+        // must start with one of these or with one of the few commands from elsewhere. An earlier
+        // version offered termux-screenshot, termux-tts, termux-keep-screen-on,
+        // termux-lock-scheduler, termux-nfc-info, termux-usb-devices and termux-media-scanner, none
+        // of which any package provides, so each was a palette entry that could only fail.
+        Set<String> provided = new HashSet<>(Arrays.asList(
+            "termux-api-start", "termux-api-stop", "termux-audio-info", "termux-battery-status",
+            "termux-brightness", "termux-call-log", "termux-camera-info", "termux-camera-photo",
+            "termux-clipboard-get", "termux-clipboard-set", "termux-contact-list", "termux-dialog",
+            "termux-download", "termux-fingerprint", "termux-infrared-frequencies",
+            "termux-infrared-transmit", "termux-job-scheduler", "termux-keystore", "termux-location",
+            "termux-media-player", "termux-media-scan", "termux-microphone-record", "termux-nfc",
+            "termux-notification", "termux-notification-channel", "termux-notification-list",
+            "termux-notification-remove", "termux-saf-create", "termux-saf-dirs", "termux-saf-ls",
+            "termux-saf-managedir", "termux-saf-mkdir", "termux-saf-read", "termux-saf-rm",
+            "termux-saf-stat", "termux-saf-write", "termux-sensor", "termux-share", "termux-sms-inbox",
+            "termux-sms-list", "termux-sms-send", "termux-speech-to-text", "termux-storage-get",
+            "termux-telephony-call", "termux-telephony-cellinfo", "termux-telephony-deviceinfo",
+            "termux-toast", "termux-torch", "termux-tts-engines", "termux-tts-speak", "termux-usb",
+            "termux-vibrate", "termux-volume", "termux-wallpaper", "termux-wifi-connectioninfo",
+            "termux-wifi-enable", "termux-wifi-scaninfo"));
+        Set<String> foreign = new HashSet<>(Arrays.asList(
+            "pkg", "xdg-open", "ls", "termux-open", "termux-wake-lock"));
+        for (ShellAction item : TermuxApiCatalog.items(true, true)) {
+            String token = item.command.trim().split("\\s+")[0];
+            assertTrue("no package provides " + token + ", from: " + item.command,
+                provided.contains(token) || foreign.contains(token));
+        }
+    }
+
+    @Test
+    public void netcatIsInvokedByTheNameTermuxInstalls() {
+        // There is no nc binary, so these entries have to say netcat-openbsd.
+        boolean checked = false;
+        for (ShellAction item : RemoteCatalog.items()) {
+            if (!item.command.contains("netcat")) continue;
+            checked = true;
+            assertTrue("netcat entries must call netcat-openbsd: " + item.command,
+                item.command.startsWith("netcat-openbsd "));
+        }
+        assertTrue("expected netcat entries to check", checked);
     }
 
     @Test

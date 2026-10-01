@@ -35,7 +35,9 @@ public final class TermuxApiCatalog {
             items.add(new ShellAction("Termux:API: Get the companion app", "xdg-open " + PROJECT_URL, false));
             return items;
         }
-        items.add(new ShellAction("Termux:API: List everything the API can do", BINARY + " --help", true));
+        // There is no aggregate "termux-api" command to print a help page, so list the installed
+        // binaries instead, which is the real inventory of what the API can do.
+        items.add(new ShellAction("Termux:API: List everything the API can do", "ls $PREFIX/bin/termux-*", true));
         if (!companionInstalled) {
             items.add(new ShellAction("Termux:API: Install the companion app", "xdg-open " + PROJECT_URL, false));
             return items;
@@ -48,7 +50,6 @@ public final class TermuxApiCatalog {
         items.add(new ShellAction("Termux:API: List sensors", "termux-sensor -l", true));
         items.add(new ShellAction("Termux:API: Read the accelerometer", "termux-sensor -s android.sensor.accelerometer -n 10", true));
         items.add(new ShellAction("Termux:API: Toggle the torch", "termux-torch ", false));
-        items.add(new ShellAction("Termux:API: Screenshot", "termux-screenshot -f /sdcard/screenshot.png", false));
         items.add(new ShellAction("Termux:API: Vibrate", "termux-vibrate -d 1000", true));
         items.add(new ShellAction("Termux:API: Record audio…", "termux-microphone-record ", false));
 
@@ -62,7 +63,7 @@ public final class TermuxApiCatalog {
 
         // Audio and input.
         items.add(new ShellAction("Termux:API: Set the volume…", "termux-volume ", false));
-        items.add(new ShellAction("Termux:API: Speak and save to a file…", "termux-tts ", false));
+        items.add(new ShellAction("Termux:API: List text-to-speech engines", "termux-tts-engines", true));
         items.add(new ShellAction("Termux:API: Show a text prompt dialog", "termux-dialog -t 'Enter something' -i 'text' ", false));
         items.add(new ShellAction("Termux:API: Show a confirmation dialog", "termux-dialog -t 'Are you sure?' -i 'this cannot be undone'", false));
 
@@ -78,19 +79,16 @@ public final class TermuxApiCatalog {
         // System. These are the everyday ones people reach for most.
         items.add(new ShellAction("Termux:API: Battery status", "termux-battery-status", true));
         items.add(new ShellAction("Termux:API: Set the brightness…", "termux-brightness ", false));
-        items.add(new ShellAction("Termux:API: Keep the screen on", "termux-keep-screen-on start", true));
-        items.add(new ShellAction("Termux:API: Stop keeping the screen on", "termux-keep-screen-on stop", false));
         items.add(new ShellAction("Termux:API: Open a file or URL…", "termux-open ", false));
-        items.add(new ShellAction("Termux:API: Lock the screen", "termux-lock-scheduler -l 30", false));
         items.add(new ShellAction("Termux:API: Wake the screen", "termux-wake-lock", true));
         items.add(new ShellAction("Termux:API: Wi-Fi connection info", "termux-wifi-connectioninfo", true));
         items.add(new ShellAction("Termux:API: Scan for Wi-Fi networks", "termux-wifi-scaninfo", true));
         items.add(new ShellAction("Termux:API: Toggle Wi-Fi", "termux-wifi-enable ", false));
         items.add(new ShellAction("Termux:API: Fingerprint prompt", "termux-fingerprint", false));
-        items.add(new ShellAction("Termux:API: NFC tag info", "termux-nfc-info", true));
-        items.add(new ShellAction("Termux:API: USB devices", "termux-usb-devices", true));
-        items.add(new ShellAction("Termux:API: List storage volumes", "termux-storage-get ", false));
-        items.add(new ShellAction("Termux:API: Scan a file into the media store", "termux-media-scanner ", false));
+        items.add(new ShellAction("Termux:API: Read an NFC tag", "termux-nfc", true));
+        items.add(new ShellAction("Termux:API: List USB devices", "termux-usb -l", true));
+        items.add(new ShellAction("Termux:API: Fetch a file from Android storage…", "termux-storage-get ", false));
+        items.add(new ShellAction("Termux:API: Scan a file into the media store", "termux-media-scan ", false));
         return items;
     }
 }
