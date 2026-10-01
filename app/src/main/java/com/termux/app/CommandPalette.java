@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Fuzzy-searchable list of app actions. Open with Ctrl+Alt+O or from the long-press menu.
@@ -69,9 +70,11 @@ public final class CommandPalette {
      * activity is destroyed; otherwise the dialog's window outlives the activity.
      */
     private static Dialog sVisible;
+    private static final AtomicLong REQUESTS = new AtomicLong();
 
     /** Close the palette if it is showing. Safe to call when it is not. */
     public static void dismiss() {
+        REQUESTS.incrementAndGet();
         Dialog dialog = sVisible;
         sVisible = null;
         if (dialog != null && dialog.isShowing()) {
@@ -84,6 +87,7 @@ public final class CommandPalette {
     }
 
     public static void show(final TermuxActivity activity) {
+        final long request = REQUESTS.incrementAndGet();
         final TerminalSession current = activity.getCurrentSession();
         // Snapshot the running sessions on the UI thread; the list is owned by the service.
         TermuxService service = activity.getTermuxService();
@@ -94,6 +98,7 @@ public final class CommandPalette {
         IO.execute(() -> {
             final List<Command> all = buildCommands(activity, current, running);
             activity.runOnUiThread(() -> {
+                if (request != REQUESTS.get()) return;
                 if (activity.isFinishing() || activity.isDestroyed()) return;
                 present(activity, all);
             });

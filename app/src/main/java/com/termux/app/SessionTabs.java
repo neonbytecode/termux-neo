@@ -56,6 +56,7 @@ public final class SessionTabs {
         bar.setVisibility(View.VISIBLE);
 
         final TermuxTerminalSessionActivityClient client = activity.getTermuxTerminalSessionClient();
+        if (client == null) return;
         final TerminalSession current = activity.getCurrentSession();
         final int text = activity.getChromeText();
         final int accent = activity.getChromeAccent();
@@ -75,6 +76,7 @@ public final class SessionTabs {
 
         for (int i = 0; i < sessions.size(); i++) {
             final TerminalSession session = sessions.get(i).getTerminalSession();
+            if (session == null) continue;
             boolean selected = session == current;
             String label = label(session, i);
             TextView tab = newTab(activity, label, selected ? accent : text, selected, accent, density);

@@ -17,6 +17,8 @@ final class IO {
         public Thread newThread(Runnable runnable) {
             Thread thread = new Thread(runnable, "termux-neo-palette-io");
             thread.setPriority(Thread.NORM_PRIORITY - 1);
+            // Palette reads must never keep the Android process alive after its activities stop.
+            thread.setDaemon(true);
             return thread;
         }
     });
