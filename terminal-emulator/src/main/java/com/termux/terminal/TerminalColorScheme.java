@@ -81,6 +81,9 @@ public final class TerminalColorScheme {
     /** When true, {@link #reset()} uses the light palette instead of the dark default. Set by the app from the active theme. */
     public static volatile boolean sUseLightDefaults = false;
 
+    /** A built-in theme chosen by the user (see {@link TerminalThemes}), or null to follow the system mode. */
+    public static volatile int[] sThemeOverride = null;
+
     public final int[] mDefaultColors = new int[TextStyle.NUM_INDEXED_COLORS];
 
     public TerminalColorScheme() {
@@ -94,6 +97,13 @@ public final class TerminalColorScheme {
             mDefaultColors[TextStyle.COLOR_INDEX_FOREGROUND] = LIGHT_COLORS[16];
             mDefaultColors[TextStyle.COLOR_INDEX_BACKGROUND] = LIGHT_COLORS[17];
             mDefaultColors[TextStyle.COLOR_INDEX_CURSOR] = LIGHT_COLORS[18];
+        }
+        int[] theme = sThemeOverride;
+        if (theme != null) {
+            System.arraycopy(theme, 0, mDefaultColors, 0, 16);
+            mDefaultColors[TextStyle.COLOR_INDEX_FOREGROUND] = theme[16];
+            mDefaultColors[TextStyle.COLOR_INDEX_BACKGROUND] = theme[17];
+            mDefaultColors[TextStyle.COLOR_INDEX_CURSOR] = theme[18];
         }
     }
 

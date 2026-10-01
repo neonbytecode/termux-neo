@@ -31,6 +31,7 @@ import com.termux.shared.theme.NightMode;
 import com.termux.shared.theme.ThemeUtils;
 import com.termux.terminal.TerminalColorScheme;
 import com.termux.terminal.TerminalColors;
+import com.termux.terminal.TerminalThemes;
 import com.termux.terminal.TerminalSession;
 import com.termux.terminal.TerminalSessionClient;
 import com.termux.terminal.TextStyle;
@@ -507,7 +508,12 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         boolean light = TerminalColorScheme.sUseLightDefaults;
         Boolean previous = sSessionColorsLight;
         sSessionColorsLight = light;
-        if (previous == null || previous == light || mActivity.getTermuxService() == null) return;
+        if (previous == null || previous == light) return;
+        resetAllSessionColors();
+    }
+
+    private void resetAllSessionColors() {
+        if (mActivity.getTermuxService() == null) return;
         for (TermuxSession termuxSession : mActivity.getTermuxService().getTermuxSessions()) {
             TerminalSession session = termuxSession.getTerminalSession();
             if (session != null && session.getEmulator() != null) {
@@ -516,6 +522,22 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         }
         updateBackgroundColor();
         mActivity.getTerminalView().onScreenUpdated();
+    }
+
+    private static final String PREFS_NAME = "neo_theme";
+    private static final String PREF_TERMINAL_THEME = "terminal_theme";
+
+    /** The saved built-in theme name, or {@link TerminalThemes#AUTO}. */
+    public String getSavedThemeName() {
+        String name = mActivity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(PREF_TERMINAL_THEME, null);
+        return TerminalThemes.colorsFor(name) == null ? TerminalThemes.AUTO : name;
+    }
+
+    /** Save the chosen theme (or {@link TerminalThemes#AUTO}) and apply it to all running sessions now. */
+    public void setThemeAndApply(String name) {
+        mActivity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putString(PREF_TERMINAL_THEME, name).apply();
+        checkForFontAndColors();
+        resetAllSessionColors();
     }
 
     public void checkForFontAndColors() {
@@ -530,6 +552,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 }
             }
 
+            TerminalColorScheme.sThemeOverride = TerminalThemes.colorsFor(
+                mActivity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(PREF_TERMINAL_THEME, null));
             TerminalColorScheme.sUseLightDefaults = !ThemeUtils.shouldEnableDarkTheme(mActivity, NightMode.getAppNightMode().getName());
             TerminalColors.COLOR_SCHEME.updateWith(props);
             TerminalSession session = mActivity.getCurrentSession();

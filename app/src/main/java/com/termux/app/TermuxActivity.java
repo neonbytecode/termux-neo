@@ -687,7 +687,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 showKillSessionDialog(session);
                 return true;
             case CONTEXT_MENU_STYLING_ID:
-                showStylingDialog();
+                showThemePicker();
                 return true;
             case CONTEXT_MENU_TOGGLE_KEEP_SCREEN_ON:
                 toggleKeepScreenOn();
@@ -735,6 +735,21 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             if (mTermuxTerminalSessionActivityClient != null)
                 mTermuxTerminalSessionActivityClient.onResetTerminalSession();
         }
+    }
+
+    private void showThemePicker() {
+        final String[] names = com.termux.terminal.TerminalThemes.names();
+        String current = mTermuxTerminalSessionActivityClient.getSavedThemeName();
+        int checked = java.util.Arrays.asList(names).indexOf(current);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.action_choose_theme)
+            .setSingleChoiceItems(names, Math.max(checked, 0), (dialog, which) -> {
+                mTermuxTerminalSessionActivityClient.setThemeAndApply(names[which]);
+                dialog.dismiss();
+            })
+            .setNeutralButton(R.string.action_more_styles, (dialog, which) -> showStylingDialog())
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
     }
 
     private void showStylingDialog() {
