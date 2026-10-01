@@ -52,11 +52,20 @@ public final class CommandPalette {
         final boolean trackUsage;
 
         Command(String title, String hint, Runnable action) {
-            this(title, title, hint, false, true, action, null, false);
+            this(title, title, hint, false, true, action, PaletteCategory.TERMINAL, false);
+        }
+
+        Command(String title, String hint, String categoryKey, Runnable action) {
+            this(title, title, hint, false, true, action, categoryKey, false);
         }
 
         Command(String id, String title, String hint, boolean hiddenWhenEmpty, boolean trackUsage, Runnable action) {
-            this(id, title, hint, hiddenWhenEmpty, trackUsage, action, null, false);
+            this(id, title, hint, hiddenWhenEmpty, trackUsage, action, PaletteCategory.TERMINAL, false);
+        }
+
+        Command(String id, String title, String hint, boolean hiddenWhenEmpty, boolean trackUsage,
+                Runnable action, String categoryKey) {
+            this(id, title, hint, hiddenWhenEmpty, trackUsage, action, categoryKey, false);
         }
 
         Command(String id, String title, String hint, boolean hiddenWhenEmpty, boolean trackUsage,
@@ -342,8 +351,8 @@ public final class CommandPalette {
         List<PaletteSearch.Entry> entries = new ArrayList<>(all.size());
         List<Command> candidates = new ArrayList<>(all.size());
         for (Command command : all) {
-            String category = command.category ? command.categoryKey : categoryForTitle(command.title);
-            if (!command.category && !searching && category != null && !expandedCategories.contains(category)) continue;
+            String category = command.categoryKey;
+            if (!command.category && !searching && !expandedCategories.contains(category)) continue;
             entries.add(command.entry);
             candidates.add(command);
         }
@@ -351,26 +360,126 @@ public final class CommandPalette {
         for (int index : PaletteSearch.search(entries, query, usage)) out.add(candidates.get(index));
     }
 
-    /** Keep the empty palette compact while making every command reachable by search. */
-    private static String categoryForTitle(String title) {
-        if (title.startsWith("Proot-Distro: ")) return "proot";
-        if (title.startsWith("Chroot-Distro: ")) return "chroot";
-        if (title.startsWith("Workspace: ")) return "workspaces";
-        if (title.startsWith("Android tools: ")) return "android";
-        if (title.startsWith("New ") || title.startsWith("Next ") || title.startsWith("Previous ")
-            || title.startsWith("Rename session") || title.startsWith("Switch to session")
-            || title.startsWith("Open session drawer")) return "sessions";
-        if (title.contains("theme") || title.contains("neon prompt")) return "appearance";
-        if (title.startsWith("snip:") || title.startsWith("hist:") || title.equals("Edit snippets")) return "snippets";
-        if (title.equals("Settings") || title.equals("Help")) return "app";
-        return "terminal";
+    private static Command shellCommand(final ShellAction item, final TerminalSession session) {
+        return shellCommand(item, session, PaletteCategory.TERMINAL);
     }
 
-    
-
-    private static Command shellCommand(final ShellAction item, final TerminalSession session) {
+    private static Command shellCommand(final ShellAction item, final TerminalSession session, final String categoryKey) {
         return new Command("act:" + item.title, item.title, item.hint(), item.catalog, true,
-            () -> sendText(session, item.command, item.enter));
+            () -> sendText(session, item.command, item.enter), categoryKey);
+    }
+
+    /**
+     * A bulk catalog entry. These lists run to hundreds of commands, so they are hidden unless the
+     * user is searching: a collapsed palette showing 200 rows would defeat the grouping entirely.
+     */
+    private static Command catalogCommand(final ShellAction item, final TerminalSession session,
+                                          final String categoryKey) {
+        return new Command("act:" + item.title, item.title, item.hint(), true, true,
+            () -> sendText(session, item.command, item.enter), categoryKey);
+    }
+
+    /**
+     * Fail loudly if a command names a group that has no header, which would make it reachable only
+     * through search. This replaces the old title-matching fallback, which hid the same mistake by
+     * quietly dropping unmatched commands into "terminal".
+     */
+    private static void assertCategoriesDeclared(List<Command> commands) {
+        List<String> unknown = new ArrayList<>();
+        for (Command command : commands) {
+            if (command.category) continue;
+            if (!PaletteCategory.isKnown(command.categoryKey)) unknown.add(command.title);
+        }
+        requireDeclaredGroups(unknown);
+    }
+
+    /**
+     * @param commandTitles commands whose group has no header, paired with the key they asked for
+     * @throws IllegalStateException if any is undeclared
+     */
+    static void requireDeclaredGroups(List<String> commandTitles) {
+        if (!commandTitles.isEmpty())
+            throw new IllegalStateException("Commands in undeclared palette groups: " + commandTitles);
+    }
+
+    private static void addClipboardCommands(List<Command> commands,
+                                             final TermuxTerminalViewClient view, final TerminalSession current) {
+        String cat = PaletteCategory.CLIPBOARD;
+        // The view client owns copy mode and the clipboard bridge, so these are real actions rather
+        // than text typed into the shell.
+        commands.add(new Command("Paste from clipboard", "", cat, view::doPaste));
+        commands.add(new Command("Share selected text", "", cat, view::shareSelectedText));
+        commands.add(new Command("Read Android clipboard", "termux-clipboard-get", cat,
+            () -> sendText(current, "termux-clipboard-get", true)));
+        commands.add(new Command("Copy file contents to clipboard…", "termux-clipboard-set < ", cat,
+            () -> sendText(current, "termux-clipboard-set < ", false)));
+    }
+
+    private static void addStorageCommands(List<Command> commands, final TermuxActivity activity,
+                                           final TerminalSession current) {
+        String cat = PaletteCategory.STORAGE;
+        commands.add(new Command("Request storage permission", "Android 11+ needs it", cat,
+            () -> activity.requestStoragePermission(false)));
+        commands.add(new Command("Go to home directory", "cd ~", cat, () -> sendText(current, "cd ~", true)));
+        commands.add(new Command("Open shared storage", "cd /sdcard", cat,
+            () -> sendText(current, "cd /sdcard", true)));
+        commands.add(new Command("Open downloads", "~/storage/downloads", cat,
+            () -> sendText(current, "cd ~/storage/downloads", true)));
+        commands.add(new Command("List large files", "du -ah . | sort -rh | head", cat,
+            () -> sendText(current, "du -ah . | sort -rh | head -20", true)));
+        commands.add(new Command("Disk free", "df -h", cat, () -> sendText(current, "df -h", true)));
+    }
+
+    private static void addDevelopCommands(List<Command> commands, final TerminalSession current) {
+        String cat = PaletteCategory.DEVELOP;
+        commands.add(new Command("Clone a git repository", "git clone ", cat,
+            () -> sendText(current, "git clone ", false)));
+        commands.add(new Command("Git status", "git status", cat, () -> sendText(current, "git status", true)));
+        commands.add(new Command("Git log, compact", "git log --oneline", cat,
+            () -> sendText(current, "git log --oneline | head -20", true)));
+        commands.add(new Command("Git add everything", "git add -A", cat, () -> sendText(current, "git add -A", true)));
+        commands.add(new Command("Git commit", "git commit", cat, () -> sendText(current, "git commit", false)));
+        commands.add(new Command("Git push", "git push", cat, () -> sendText(current, "git push", false)));
+        commands.add(new Command("Edit a file in nano", "nano ", cat, () -> sendText(current, "nano ", false)));
+        commands.add(new Command("Run a script", "bash ", cat, () -> sendText(current, "bash ", false)));
+        commands.add(new Command("Watch a command re-run", "watch -n 2 ", cat,
+            () -> sendText(current, "watch -n 2 ", false)));
+        commands.add(new Command("Search and replace", "sd ", cat, () -> sendText(current, "sd ", false)));
+        commands.add(new Command("Tail a log file", "tail -f ", cat, () -> sendText(current, "tail -f ", false)));
+    }
+
+    private static void addNetworkCommands(List<Command> commands, final TerminalSession current) {
+        String cat = PaletteCategory.NETWORK;
+        commands.add(new Command("Show IP addresses", "ip addr", cat, () -> sendText(current, "ip addr", true)));
+        commands.add(new Command("Show Wi-Fi connection info", "termux-wifi-connectioninfo", cat,
+            () -> sendText(current, "termux-wifi-connectioninfo", true)));
+        commands.add(new Command("Scan Wi-Fi networks", "termux-wifi-scaninfo", cat,
+            () -> sendText(current, "termux-wifi-scaninfo", true)));
+        commands.add(new Command("Download a file", "curl -O ", cat, () -> sendText(current, "curl -O ", false)));
+        commands.add(new Command("Download and extract", "curl | tar ", cat,
+            () -> sendText(current, "curl -L ", false)));
+        commands.add(new Command("Start an HTTP server", "python -m http.server 8000", cat,
+            () -> sendText(current, "python -m http.server 8000", true)));
+        commands.add(new Command("Forward a local port over SSH", "ssh -L ", cat,
+            () -> sendText(current, "ssh -L ", false)));
+        commands.add(new Command("Open a URL in the browser", "termux-open-url", cat,
+            () -> sendText(current, "termux-open-url ", false)));
+    }
+
+    private static void addPowerCommands(List<Command> commands, final TerminalSession current) {
+        String cat = PaletteCategory.POWER;
+        commands.add(new Command("Acquire a wake lock", "termux-wake-lock", cat,
+            () -> sendText(current, "termux-wake-lock", true)));
+        commands.add(new Command("Release the wake lock", "termux-wake-unlock", cat,
+            () -> sendText(current, "termux-wake-unlock", true)));
+        commands.add(new Command("Show battery status", "termux-battery-status", cat,
+            () -> sendText(current, "termux-battery-status", true)));
+        commands.add(new Command("Vibrate", "termux-vibrate", cat,
+            () -> sendText(current, "termux-vibrate", true)));
+        commands.add(new Command("Screen brightness", "termux-brightness ", cat,
+            () -> sendText(current, "termux-brightness ", false)));
+        commands.add(new Command("Show memory usage", "free -h", cat, () -> sendText(current, "free -h", true)));
+        commands.add(new Command("Show running processes", "ps -A", cat, () -> sendText(current, "ps -A", true)));
     }
 
     /** Names of existing proot-distro containers (directories under its containers folder). */
@@ -402,22 +511,16 @@ public final class CommandPalette {
         final TermuxTerminalSessionActivityClient sessions = activity.getTermuxTerminalSessionClient();
         final TermuxTerminalViewClient view = activity.getTermuxTerminalViewClient();
 
-        commands.add(Command.category("sessions", "Sessions"));
-        commands.add(Command.category("appearance", "Appearance & themes"));
-        commands.add(Command.category("terminal", "Terminal tools"));
-        commands.add(Command.category("snippets", "Snippets & history"));
-        commands.add(Command.category("workspaces", "Workspaces"));
-        commands.add(Command.category("proot", "Proot-Distro"));
-        commands.add(Command.category("chroot", "Chroot-Distro"));
-        commands.add(Command.category("android", "Android tools"));
-        commands.add(Command.category("app", "App & help"));
+        for (PaletteCategory category : PaletteCategory.all())
+            commands.add(Command.category(category.key, category.title));
 
-        commands.add(new Command("New session", "Ctrl+Alt+C", () -> sessions.addNewSession(false, null)));
-        commands.add(new Command("New failsafe session", "", () -> sessions.addNewSession(true, null)));
-        commands.add(new Command("Next session", "Ctrl+Alt+N", () -> sessions.switchToSession(true)));
-        commands.add(new Command("Previous session", "Ctrl+Alt+P", () -> sessions.switchToSession(false)));
+        final String sessionsCat = PaletteCategory.SESSIONS;
+        commands.add(new Command("New session", "Ctrl+Alt+C", sessionsCat, () -> sessions.addNewSession(false, null)));
+        commands.add(new Command("New failsafe session", "", sessionsCat, () -> sessions.addNewSession(true, null)));
+        commands.add(new Command("Next session", "Ctrl+Alt+N", sessionsCat, () -> sessions.switchToSession(true)));
+        commands.add(new Command("Previous session", "Ctrl+Alt+P", sessionsCat, () -> sessions.switchToSession(false)));
         if (current != null)
-            commands.add(new Command("Rename session", "Ctrl+Alt+R", () -> sessions.renameSession(current)));
+            commands.add(new Command("Rename session", "Ctrl+Alt+R", sessionsCat, () -> sessions.renameSession(current)));
 
         for (int i = 0; i < running.size(); i++) {
             final int index = i;
@@ -425,7 +528,7 @@ public final class CommandPalette {
             if (session == null) continue;
             String name = session.mSessionName == null || session.mSessionName.isEmpty() ? session.getTitle() : session.mSessionName;
             commands.add(new Command("Switch to session [" + (i + 1) + "]" + (name == null || name.isEmpty() ? "" : " " + name),
-                "", () -> sessions.switchToSession(index)));
+                "", sessionsCat, () -> sessions.switchToSession(index)));
         }
 
         List<String> workspaceNames = new ArrayList<>();
@@ -434,14 +537,30 @@ public final class CommandPalette {
             if (terminal != null) workspaceNames.add(SessionTabs.name(terminal));
         }
         final WorkspaceSnapshot currentWorkspace = new WorkspaceSnapshot("Last workspace", workspaceNames);
-        commands.add(new Command("Workspace: Save current sessions", workspaceNames.size() + " sessions", () -> {
+        final String workspacesCat = PaletteCategory.WORKSPACES;
+        commands.add(new Command("Workspace: Save current sessions", workspaceNames.size() + " sessions", workspacesCat, () -> {
             WorkspaceStore.save(activity, currentWorkspace);
             activity.showToast("Saved " + currentWorkspace.sessionNames.size() + " sessions.", false);
+        }));
+        commands.add(new Command("Workspace: Save as named workspace…", workspaceNames.size() + " sessions", workspacesCat, () -> {
+            final EditText name = new EditText(activity);
+            name.setSingleLine(true);
+            name.setHint("Workspace name");
+            new android.app.AlertDialog.Builder(activity)
+                .setTitle("Save workspace")
+                .setView(name)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    WorkspaceSnapshot named = new WorkspaceSnapshot(name.getText().toString(), workspaceNames);
+                    boolean saved = WorkspaceStore.saveNamed(activity, named);
+                    activity.showToast(saved ? "Saved workspace “" + named.name + "”."
+                        : "Workspace limit reached (" + WorkspaceStore.MAX_NAMED + ").", false);
+                }).show();
         }));
         final WorkspaceSnapshot savedWorkspace = WorkspaceStore.load(activity);
         if (savedWorkspace != null && !savedWorkspace.sessionNames.isEmpty()) {
             commands.add(new Command("Workspace: Restore last workspace (add sessions)…",
-                savedWorkspace.sessionNames.size() + " sessions", () -> new android.app.AlertDialog.Builder(activity)
+                savedWorkspace.sessionNames.size() + " sessions", workspacesCat, () -> new android.app.AlertDialog.Builder(activity)
                     .setTitle("Restore workspace")
                     .setMessage("Add " + savedWorkspace.sessionNames.size() + " named sessions to the current workspace?")
                     .setNegativeButton(android.R.string.cancel, null)
@@ -449,15 +568,26 @@ public final class CommandPalette {
                         for (String name : savedWorkspace.sessionNames) sessions.addNewSession(false, name);
                     }).show()));
         }
+        for (WorkspaceSnapshot named : WorkspaceStore.listNamed(activity)) {
+            if (named.sessionNames.isEmpty()) continue;
+            commands.add(new Command("Workspace: Restore “" + named.name + "”…",
+                named.sessionNames.size() + " sessions", workspacesCat, () -> new android.app.AlertDialog.Builder(activity)
+                    .setTitle("Restore “" + named.name + "”")
+                    .setMessage("Add " + named.sessionNames.size() + " named sessions to the current workspace?")
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                        for (String name : named.sessionNames) sessions.addNewSession(false, name);
+                    }).show()));
+        }
 
-        commands.add(new Command("Change theme…", "", activity::showThemePicker));
+        commands.add(new Command("Change theme…", "", PaletteCategory.APPEARANCE, activity::showThemePicker));
         // Neon prompt: one toggle per shell, plus install/remove for all of them at once.
         boolean anyMissing = false, anyInstalled = false;
         for (final NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
             final boolean on = NeonPrompt.isInstalled(shell);
             anyMissing |= !on;
             anyInstalled |= on;
-            commands.add(new Command((on ? "Remove" : "Install") + " neon prompt (" + shell.binary + ")", shell.displayPath(), () -> {
+            commands.add(new Command((on ? "Remove" : "Install") + " neon prompt (" + shell.binary + ")", shell.displayPath(), PaletteCategory.APPEARANCE, () -> {
                 String error = NeonPrompt.setInstalled(shell, !on);
                 String done = error != null ? error
                     : (on ? "Neon prompt removed from " : "Neon prompt added to ") + shell.displayPath() + ". Open a new session."
@@ -466,7 +596,7 @@ public final class CommandPalette {
             }));
         }
         if (anyMissing) {
-            commands.add(new Command("Install neon prompt (all shells)", "bash zsh fish", () -> {
+            commands.add(new Command("Install neon prompt (all shells)", "bash zsh fish", PaletteCategory.APPEARANCE, () -> {
                 StringBuilder problems = new StringBuilder();
                 for (NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
                     String error = NeonPrompt.setInstalled(shell, true);
@@ -477,7 +607,7 @@ public final class CommandPalette {
             }));
         }
         if (anyInstalled) {
-            commands.add(new Command("Remove neon prompt (all shells)", "bash zsh fish", () -> {
+            commands.add(new Command("Remove neon prompt (all shells)", "bash zsh fish", PaletteCategory.APPEARANCE, () -> {
                 StringBuilder problems = new StringBuilder();
                 for (NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
                     String error = NeonPrompt.setInstalled(shell, false);
@@ -495,33 +625,33 @@ public final class CommandPalette {
         commands.add(new Command("Show installed packages", "pkg list-installed", () -> sendText(current, "pkg list-installed", true)));
         commands.add(new Command("Search Termux packages…", "pkg search ", () -> sendText(current, "pkg search ", false)));
         commands.add(new Command("Install a Termux package…", "pkg install ", () -> sendText(current, "pkg install ", false)));
-        commands.add(new Command("Share transcript", "", view::shareSessionTranscript));
-        commands.add(new Command("Toggle keep screen on", "", activity::toggleKeepScreenOn));
+        commands.add(new Command("Share transcript", "", PaletteCategory.APP, view::shareSessionTranscript));
+        commands.add(new Command("Toggle keep screen on", "", PaletteCategory.POWER, activity::toggleKeepScreenOn));
         if (current != null) {
-            commands.add(new Command("Reset terminal", "", () -> activity.onResetTerminalSession(current)));
-            commands.add(new Command("Kill process", "", () -> activity.showKillSessionDialog(current)));
+            commands.add(new Command("Reset terminal", "", PaletteCategory.TERMINAL, () -> activity.onResetTerminalSession(current)));
+            commands.add(new Command("Kill process", "", PaletteCategory.SESSIONS, () -> activity.showKillSessionDialog(current)));
         }
-        commands.add(new Command("Open session drawer", "Ctrl+Alt+→", () -> activity.getDrawer().openDrawer(Gravity.START)));
+        commands.add(new Command("Open session drawer", "Ctrl+Alt+→", PaletteCategory.SESSIONS, () -> activity.getDrawer().openDrawer(Gravity.START)));
         // User snippets (~/.termux/snippets) and an "edit" entry to create/change them.
         File snippetsFile = new File(TermuxConstants.TERMUX_HOME_DIR, ".termux/snippets");
         for (PaletteSources.Snippet snippet : PaletteSources.parseSnippets(PaletteSources.readTail(snippetsFile, PaletteSources.MAX_SNIPPET_BYTES))) {
             commands.add(new Command("snip:" + snippet.name, snippet.name, snippet.run ? "snippet" : "snippet ⏎",
-                false, true, () -> sendText(current, snippet.command, snippet.run)));
+                false, true, () -> sendText(current, snippet.command, snippet.run), PaletteCategory.SNIPPETS));
         }
         if (current != null) {
-            commands.add(new Command("Edit snippets", "~/.termux/snippets",
+            commands.add(new Command("Edit snippets", "~/.termux/snippets", PaletteCategory.SNIPPETS,
                 () -> sendText(current, "mkdir -p ~/.termux && ${EDITOR:-nano} ~/.termux/snippets", true)));
 
             // Shell history is searchable but hidden until you type, and is typed (not run) so you can edit it.
             File history = new File(TermuxConstants.TERMUX_HOME_DIR, ".bash_history");
-            for (String line : PaletteSources.parseHistory(PaletteSources.readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT)) {
-                String title = "$ " + (line.length() > 80 ? line.substring(0, 79) + "…" : line);
-                commands.add(new Command("hist:" + line, title, "history", true, false, () -> sendText(current, line, false)));
-            }
             List<String> recentHistory = PaletteSources.parseHistory(
                 PaletteSources.readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT);
+            for (String line : recentHistory) {
+                String title = "$ " + (line.length() > 80 ? line.substring(0, 79) + "…" : line);
+                commands.add(new Command("hist:" + line, title, "history", true, false, () -> sendText(current, line, false), PaletteCategory.SNIPPETS));
+            }
             if (!recentHistory.isEmpty()) {
-                commands.add(new Command("Rerun last command (typed only)", "history",
+                commands.add(new Command("Rerun last command (typed only)", "history", PaletteCategory.SNIPPETS,
                     () -> sendText(current, recentHistory.get(0), false)));
             }
         }
@@ -529,19 +659,41 @@ public final class CommandPalette {
         if (current != null) {
             boolean prootInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, ProotDistro.BINARY).exists();
             for (final ShellAction item : ProotDistro.items(prootInstalled, installedProotContainers())) {
-                commands.add(shellCommand(item, current));
+                commands.add(shellCommand(item, current, PaletteCategory.PROOT));
             }
             boolean chrootInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, ChrootDistro.BINARY).exists();
             for (final ShellAction item : ChrootDistro.items(chrootInstalled)) {
-                commands.add(shellCommand(item, current));
+                commands.add(shellCommand(item, current, PaletteCategory.CHROOT));
             }
             boolean apiInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, AndroidTools.CLIPBOARD_BINARY).exists();
             for (final ShellAction item : AndroidTools.items(apiInstalled)) {
-                commands.add(shellCommand(item, current));
+                commands.add(shellCommand(item, current, PaletteCategory.ANDROID));
             }
         }
-        commands.add(new Command("Settings", "", () -> activity.startActivity(new Intent(activity, SettingsActivity.class))));
-        commands.add(new Command("Help", "", () -> activity.startActivity(new Intent(activity, HelpActivity.class))));
+        addClipboardCommands(commands, view, current);
+        addStorageCommands(commands, activity, current);
+        addDevelopCommands(commands, current);
+        addNetworkCommands(commands, current);
+        addPowerCommands(commands, current);
+        if (current != null) {
+            // Bulk catalogs. Large, mostly read-only lists that only earn their space once someone
+            // searches for them, so most of these stay out of the default collapsed view.
+            for (ShellAction item : TextToolsCatalog.items())
+                commands.add(catalogCommand(item, current, PaletteCategory.TEXT));
+            for (ShellAction item : RemoteCatalog.items())
+                commands.add(catalogCommand(item, current, PaletteCategory.REMOTE));
+            for (ShellAction item : AutomationCatalog.items())
+                commands.add(catalogCommand(item, current, PaletteCategory.AUTOMATION));
+            for (ShellAction item : MaintenanceCatalog.items())
+                commands.add(catalogCommand(item, current, PaletteCategory.MAINTENANCE));
+            // Termux:API needs the package and the companion app, which install separately.
+            boolean apiInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, TermuxApiCatalog.BINARY).exists();
+            for (ShellAction item : TermuxApiCatalog.items(apiInstalled, true))
+                commands.add(catalogCommand(item, current, PaletteCategory.API));
+        }
+        assertCategoriesDeclared(commands);
+        commands.add(new Command("Settings", "", PaletteCategory.APP, () -> activity.startActivity(new Intent(activity, SettingsActivity.class))));
+        commands.add(new Command("Help", "", PaletteCategory.APP, () -> activity.startActivity(new Intent(activity, HelpActivity.class))));
         return commands;
     }
 }
