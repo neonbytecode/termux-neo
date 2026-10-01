@@ -355,6 +355,8 @@ public final class CommandPalette {
     private static String categoryForTitle(String title) {
         if (title.startsWith("Proot-Distro: ")) return "proot";
         if (title.startsWith("Chroot-Distro: ")) return "chroot";
+        if (title.startsWith("Workspace: ")) return "workspaces";
+        if (title.startsWith("Android tools: ")) return "android";
         if (title.startsWith("New ") || title.startsWith("Next ") || title.startsWith("Previous ")
             || title.startsWith("Rename session") || title.startsWith("Switch to session")
             || title.startsWith("Open session drawer")) return "sessions";
@@ -404,8 +406,10 @@ public final class CommandPalette {
         commands.add(Command.category("appearance", "Appearance & themes"));
         commands.add(Command.category("terminal", "Terminal tools"));
         commands.add(Command.category("snippets", "Snippets & history"));
+        commands.add(Command.category("workspaces", "Workspaces"));
         commands.add(Command.category("proot", "Proot-Distro"));
         commands.add(Command.category("chroot", "Chroot-Distro"));
+        commands.add(Command.category("android", "Android tools"));
         commands.add(Command.category("app", "App & help"));
 
         commands.add(new Command("New session", "Ctrl+Alt+C", () -> sessions.addNewSession(false, null)));
@@ -422,6 +426,28 @@ public final class CommandPalette {
             String name = session.mSessionName == null || session.mSessionName.isEmpty() ? session.getTitle() : session.mSessionName;
             commands.add(new Command("Switch to session [" + (i + 1) + "]" + (name == null || name.isEmpty() ? "" : " " + name),
                 "", () -> sessions.switchToSession(index)));
+        }
+
+        List<String> workspaceNames = new ArrayList<>();
+        for (TermuxSession runningSession : running) {
+            TerminalSession terminal = runningSession.getTerminalSession();
+            if (terminal != null) workspaceNames.add(SessionTabs.name(terminal));
+        }
+        final WorkspaceSnapshot currentWorkspace = new WorkspaceSnapshot("Last workspace", workspaceNames);
+        commands.add(new Command("Workspace: Save current sessions", workspaceNames.size() + " sessions", () -> {
+            WorkspaceStore.save(activity, currentWorkspace);
+            activity.showToast("Saved " + currentWorkspace.sessionNames.size() + " sessions.", false);
+        }));
+        final WorkspaceSnapshot savedWorkspace = WorkspaceStore.load(activity);
+        if (savedWorkspace != null && !savedWorkspace.sessionNames.isEmpty()) {
+            commands.add(new Command("Workspace: Restore last workspace (add sessions)…",
+                savedWorkspace.sessionNames.size() + " sessions", () -> new android.app.AlertDialog.Builder(activity)
+                    .setTitle("Restore workspace")
+                    .setMessage("Add " + savedWorkspace.sessionNames.size() + " named sessions to the current workspace?")
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                        for (String name : savedWorkspace.sessionNames) sessions.addNewSession(false, name);
+                    }).show()));
         }
 
         commands.add(new Command("Change theme…", "", activity::showThemePicker));
@@ -507,6 +533,10 @@ public final class CommandPalette {
             }
             boolean chrootInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, ChrootDistro.BINARY).exists();
             for (final ShellAction item : ChrootDistro.items(chrootInstalled)) {
+                commands.add(shellCommand(item, current));
+            }
+            boolean apiInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, AndroidTools.CLIPBOARD_BINARY).exists();
+            for (final ShellAction item : AndroidTools.items(apiInstalled)) {
                 commands.add(shellCommand(item, current));
             }
         }

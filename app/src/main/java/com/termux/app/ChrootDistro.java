@@ -14,6 +14,7 @@ public final class ChrootDistro {
 
     public static final String BINARY = "chroot-distro";
     public static final String PROJECT_URL = "https://github.com/sabamdarif/chroot-distro";
+    public static final String CONTAINERS_DIR = "var/lib/chroot-distro";
 
     private ChrootDistro() {}
 
@@ -27,14 +28,17 @@ public final class ChrootDistro {
         }
         items.add(new ShellAction("Chroot-Distro: List installed distros", BINARY + " list", true));
         items.add(new ShellAction("Chroot-Distro: Install Ubuntu 24.04", BINARY + " install ubuntu:24.04", false));
+        items.add(new ShellAction("Chroot-Distro: List detailed distro status", BINARY + " list -v", true));
         items.add(new ShellAction("Chroot-Distro: Install a distro…", BINARY + " install ", false));
         items.add(new ShellAction("Chroot-Distro: Search images…", BINARY + " search ", false));
         items.add(new ShellAction("Chroot-Distro: Log in to Ubuntu", BINARY + " login ubuntu", false));
    items.add(new ShellAction("Chroot-Distro: Log in…", BINARY + " login ", false));
    items.add(new ShellAction("Chroot-Distro: Log in with shared home…", BINARY + " login --shared-home ", false));
    items.add(new ShellAction("Chroot-Distro: Log in isolated…", BINARY + " login --isolated ", false));
+   items.add(new ShellAction("Chroot-Distro: Preview chroot command…", BINARY + " login --get-chroot-cmd ", false));
    items.add(new ShellAction("Chroot-Distro: Run a command in a distro…", BINARY + " run ", false));
    items.add(new ShellAction("Chroot-Distro: Show running sessions", BINARY + " ps", true));
+   items.add(new ShellAction("Chroot-Distro: Show container storage", "du -sh $PREFIX/" + CONTAINERS_DIR, true));
         items.add(new ShellAction("Chroot-Distro: Back up a distro…", BINARY + " backup ", false));
    items.add(new ShellAction("Chroot-Distro: Restore a distro…", BINARY + " restore ", false));
    items.add(new ShellAction("Chroot-Distro: Compare a distro rootfs…", BINARY + " diff ", false));
