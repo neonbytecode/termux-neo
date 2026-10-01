@@ -8,28 +8,83 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
 /**
- * Opt-in neon shell prompt and welcome banner. Adds or removes a clearly marked block in ~/.bashrc; nothing outside
- * the markers is touched, and the prompt uses the 16 ANSI colors so it follows the chosen theme.
+ * Opt-in neon shell prompt and welcome banner for bash, zsh and fish. Adds or removes a clearly
+ * marked block in each shell's startup file; nothing outside the markers is touched, and the
+ * prompts use the 16 ANSI colors (yellow, cyan), so they follow the chosen theme.
  */
 public final class NeonPrompt {
 
     static final String BEGIN = "# >>> termux-neo prompt >>>";
     static final String END = "# <<< termux-neo prompt <<<";
-    /** Banner plus a prompt in ANSI colors (yellow, cyan), so it follows the chosen theme. */
-    static final String BLOCK = BEGIN + "\n"
-        + "printf '\\033[33m\u258c\\033[0m \\033[36mTERMUX NEO\\033[0m \\033[2m// shell online\\033[0m\\n'\n"
-        + "PS1='\\[\\e[36m\\]\\w\\[\\e[0m\\] \\[\\e[33m\\]\u276f\\[\\e[0m\\] '\n"
-        + END + "\n";
+
+    /** The shells the prompt supports. */
+    public enum Shell {
+        BASH("bash", ".bashrc") {
+            @Override
+            String body() {
+                return "printf '\\033[33m\u258c\\033[0m \\033[36mTERMUX NEO\\033[0m \\033[2m// shell online\\033[0m\\n'\n"
+                    + "PS1='\\[\\e[36m\\]\\w\\[\\e[0m\\] \\[\\e[33m\\]\u276f\\[\\e[0m\\] '\n";
+            }
+        },
+        ZSH("zsh", ".zshrc") {
+            @Override
+            String body() {
+                return "printf '\\033[33m\u258c\\033[0m \\033[36mTERMUX NEO\\033[0m \\033[2m// shell online\\033[0m\\n'\n"
+                    + "PROMPT='%F{cyan}%~%f %F{yellow}\u276f%f '\n";
+            }
+        },
+        FISH("fish", ".config/fish/config.fish") {
+            @Override
+            String body() {
+                return "function fish_greeting\n"
+                    + "    set_color yellow; printf '\u258c'; set_color normal; printf ' '\n"
+                    + "    set_color cyan; printf 'TERMUX NEO'; set_color normal\n"
+                    + "    set_color brblack; printf ' // shell online\\n'; set_color normal\n"
+                    + "end\n"
+                    + "function fish_prompt\n"
+                    + "    set_color cyan; printf '%s' (prompt_pwd); set_color normal; printf ' '\n"
+                    + "    set_color yellow; printf '\u276f '; set_color normal\n"
+                    + "end\n";
+            }
+        };
+
+        public final String binary;
+        final String relativePath;
+
+        Shell(String binary, String relativePath) {
+            this.binary = binary;
+            this.relativePath = relativePath;
+        }
+
+        /** Shell-specific lines, without the markers. */
+        abstract String body();
+
+        /** The full marked block. */
+        String block() {
+            return BEGIN + "\n" + body() + END + "\n";
+        }
+
+        public File file() {
+            return new File(TermuxConstants.TERMUX_HOME_DIR, relativePath);
+        }
+
+        /** Where the file shows in the palette, like {@code ~/.zshrc}. */
+        public String displayPath() {
+            return "~/" + relativePath;
+        }
+
+        /** Whether the shell itself is installed (the prompt can still be added before it is). */
+        public boolean isShellInstalled() {
+            return new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, binary).exists();
+        }
+    }
 
     private NeonPrompt() {}
 
-    private static File bashrc() {
-        return new File(TermuxConstants.TERMUX_HOME_DIR, ".bashrc");
-    }
-
-    /** Insert the block (idempotent). Returns the new file contents. */
-    static String withBlock(String existing) {
-        return withoutBlock(existing) + (existing.isEmpty() || existing.endsWith("\n") ? "" : "\n") + BLOCK;
+    /** Insert {@code block} (idempotent: any existing block is replaced). */
+    static String withBlock(String existing, String block) {
+        String base = withoutBlock(existing);
+        return base + (base.isEmpty() || base.endsWith("\n") ? "" : "\n") + block;
     }
 
     /** Remove the marked block if present. */
@@ -42,9 +97,9 @@ public final class NeonPrompt {
         return existing.substring(0, start) + existing.substring(after);
     }
 
-    public static boolean isInstalled() {
+    public static boolean isInstalled(Shell shell) {
         try {
-            File file = bashrc();
+            File file = shell.file();
             return file.isFile() && new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).contains(BEGIN);
         } catch (IOException e) {
             return false;
@@ -52,12 +107,20 @@ public final class NeonPrompt {
     }
 
     /** @return null on success, otherwise an error message. */
-    public static String setInstalled(boolean install) {
+    public static String setInstalled(Shell shell, boolean install) {
         try {
-            File file = bashrc();
+            File file = shell.file();
             String existing = file.isFile() ? new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8) : "";
-            String updated = install ? withBlock(existing) : withoutBlock(existing);
-            if (!updated.equals(existing)) Files.write(file.toPath(), updated.getBytes(StandardCharsets.UTF_8));
+            String updated = install ? withBlock(existing, shell.block()) : withoutBlock(existing);
+            if (updated.equals(existing)) return null;
+            if (!install && updated.isEmpty() && shell != Shell.BASH) {
+                // We created this file just for the prompt, so do not leave an empty one behind.
+                Files.deleteIfExists(file.toPath());
+                return null;
+            }
+            File parent = file.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) return "Cannot create " + parent;
+            Files.write(file.toPath(), updated.getBytes(StandardCharsets.UTF_8));
             return null;
         } catch (IOException e) {
             return e.getMessage();

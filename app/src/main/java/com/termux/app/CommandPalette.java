@@ -61,6 +61,9 @@ public final class CommandPalette {
 
     private CommandPalette() {}
 
+    /** The panel is at most this wide on large screens (like VS Code's centered palette). */
+    private static final int MAX_PANEL_WIDTH_DP = 720;
+
     public static void show(final TermuxActivity activity) {
         final List<Command> all = buildCommands(activity);
         final PaletteStore store = new PaletteStore(activity);
@@ -72,46 +75,56 @@ public final class CommandPalette {
         final int text = activity.getChromeText();
         final int accent = activity.getChromeAccent();
         final float density = activity.getResources().getDisplayMetrics().density;
+        final int pad = Math.round(14 * density);
+        final int[] selected = {0};
 
         final Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = Math.round(12 * density);
-        root.setPadding(pad, pad, pad, pad);
-        root.setBackground(new ChamferDrawable(surface, accent, 1.5f * density, 16 * density, 6 * density, 3 * density));
+        root.setPadding(pad, pad, pad, Math.round(8 * density));
+        root.setBackground(new ChamferDrawable(surface, accent, 1.5f * density, 18 * density, 8 * density, 3 * density));
 
         final EditText input = new EditText(activity);
         input.setHint("> TYPE A COMMAND");
         input.setTypeface(android.graphics.Typeface.MONOSPACE);
         input.setSingleLine(true);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setTextColor(text);
         input.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, 0x80));
         input.setBackgroundColor(Color.TRANSPARENT);
-        input.setTextSize(18);
+        input.setTextSize(22);
         input.setPadding(pad, pad, pad, pad);
         root.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View divider = new View(activity);
-        divider.setBackgroundColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x66));
+        divider.setBackgroundColor(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x88));
         root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(density)));
 
         final ListView list = new ListView(activity);
         list.setDivider(null);
+        list.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         final ArrayAdapter<Command> adapter = new ArrayAdapter<Command>(activity, 0, shown) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(pad, pad, pad, pad);
+                row.setPadding(pad, Math.round(13 * density), pad, Math.round(13 * density));
                 Command command = getItem(position);
+                boolean isSelected = position == selected[0];
+                if (isSelected) {
+                    row.setBackground(new ChamferDrawable(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x2e),
+                        accent, density, 8 * density));
+                }
 
                 TextView title = new TextView(activity);
                 title.setText(command.title);
-                title.setTextColor(text);
-                title.setTextSize(16);
+                title.setTextColor(isSelected ? accent : text);
+                title.setTextSize(18);
+                title.setSingleLine(true);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
                 if (!command.hint.isEmpty()) {
@@ -119,16 +132,35 @@ public final class CommandPalette {
                     hint.setText(command.hint);
                     hint.setTextColor(accent);
                     hint.setTextSize(12);
-                    row.addView(hint);
+                    hint.setTypeface(android.graphics.Typeface.MONOSPACE);
+                    int h = Math.round(8 * density), v = Math.round(3 * density);
+                    hint.setPadding(h, v, h, v);
+                    hint.setBackground(new ChamferDrawable(0, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x88), density, 4 * density));
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.setMarginStart(Math.round(10 * density));
+                    row.addView(hint, lp);
                 }
                 return row;
             }
         };
         list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, view, position, id) -> {
-            run(dialog, store, adapter.getItem(position));
-        });
+        list.setOnItemClickListener((parent, view, position, id) -> run(dialog, store, adapter.getItem(position)));
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Footer: result count on the left, key hints on the right.
+        final TextView footer = new TextView(activity);
+        footer.setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, 0xa0));
+        footer.setTextSize(11);
+        footer.setTypeface(android.graphics.Typeface.MONOSPACE);
+        footer.setPadding(pad, Math.round(8 * density), pad, 0);
+        root.addView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final Runnable update = () -> {
+            adapter.notifyDataSetChanged();
+            footer.setText(shown.size() + (shown.size() == 1 ? " result" : " results") + "   \u2191\u2193 move   \u23ce run   esc close");
+            if (!shown.isEmpty()) list.setSelection(selected[0]);
+        };
+        update.run();
 
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -137,26 +169,57 @@ public final class CommandPalette {
             @Override
             public void afterTextChanged(Editable s) {
                 refresh(all, shown, s.toString(), usage);
-                adapter.notifyDataSetChanged();
+                selected[0] = 0;
+                update.run();
             }
         });
-        // Enter runs the top match.
+
+        // Arrow keys (or Ctrl+N / Ctrl+P) move the highlight; Enter runs it.
+        input.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() != android.view.KeyEvent.ACTION_DOWN || shown.isEmpty()) return false;
+            boolean down = keyCode == android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                || (event.isCtrlPressed() && keyCode == android.view.KeyEvent.KEYCODE_N);
+            boolean up = keyCode == android.view.KeyEvent.KEYCODE_DPAD_UP
+                || (event.isCtrlPressed() && keyCode == android.view.KeyEvent.KEYCODE_P);
+            if (!down && !up) return false;
+            selected[0] = (selected[0] + (down ? 1 : shown.size() - 1)) % shown.size();
+            update.run();
+            return true;
+        });
         input.setOnEditorActionListener((v, actionId, event) -> {
-            if (!shown.isEmpty()) run(dialog, store, shown.get(0));
+            if (!shown.isEmpty()) run(dialog, store, shown.get(Math.min(selected[0], shown.size() - 1)));
             return true;
         });
 
         dialog.setContentView(root);
         Window window = dialog.getWindow();
         if (window != null) {
+            android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+            int width = Math.min(Math.round(metrics.widthPixels * 0.96f), Math.round(MAX_PANEL_WIDTH_DP * density));
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            window.setLayout(Math.round(activity.getResources().getDisplayMetrics().widthPixels * 0.92f),
-                Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.6f));
-            window.setGravity(Gravity.TOP);
+            final int topOffset = Math.round(40 * density);
+            final int bottomGap = Math.round(8 * density);
+            final int maxHeight = Math.round(metrics.heightPixels * 0.78f);
+            window.setLayout(width, maxHeight);
+            window.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             WindowManager.LayoutParams params = window.getAttributes();
-            params.y = Math.round(72 * density);
+            params.y = topOffset;
             window.setAttributes(params);
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+
+            // Keep the whole panel (including the footer) above the on-screen keyboard: follow the
+            // visible display area and shrink the window to fit whenever it changes.
+            final int[] appliedHeight = {maxHeight};
+            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                android.graphics.Rect visible = new android.graphics.Rect();
+                root.getWindowVisibleDisplayFrame(visible);
+                int fit = Math.min(maxHeight, visible.bottom - topOffset - bottomGap);
+                if (fit > 0 && fit != appliedHeight[0]) {
+                    appliedHeight[0] = fit;
+                    window.setLayout(width, fit);
+                }
+            });
         }
         dialog.show();
         input.requestFocus();
@@ -185,6 +248,21 @@ public final class CommandPalette {
         } catch (java.io.IOException | OutOfMemoryError e) {
             return "";
         }
+    }
+
+    private static Command shellCommand(final ShellAction item, final TerminalSession session) {
+        return new Command("act:" + item.title, item.title, item.hint(), item.catalog, true,
+            () -> sendText(session, item.command, item.enter));
+    }
+
+    /** Names of existing proot-distro containers (directories under its containers folder). */
+    private static java.util.Set<String> installedProotContainers() {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        File[] dirs = new File(TermuxConstants.TERMUX_PREFIX_DIR_PATH, ProotDistro.CONTAINERS_DIR).listFiles();
+        if (dirs != null) {
+            for (File dir : dirs) if (dir.isDirectory()) names.add(dir.getName());
+        }
+        return names;
     }
 
     /** Send text to the session as if typed; {@code enter} also presses Enter. */
@@ -219,12 +297,41 @@ public final class CommandPalette {
         }
 
         commands.add(new Command("Change theme…", "", activity::showThemePicker));
-        final boolean promptOn = NeonPrompt.isInstalled();
-        commands.add(new Command(promptOn ? "Remove neon prompt" : "Install neon prompt", "~/.bashrc", () -> {
-            String error = NeonPrompt.setInstalled(!promptOn);
-            activity.showToast(error != null ? error
-                : (promptOn ? "Neon prompt removed. Open a new session." : "Neon prompt installed. Open a new session."), true);
-        }));
+        // Neon prompt: one toggle per shell, plus install/remove for all of them at once.
+        boolean anyMissing = false, anyInstalled = false;
+        for (final NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
+            final boolean on = NeonPrompt.isInstalled(shell);
+            anyMissing |= !on;
+            anyInstalled |= on;
+            commands.add(new Command((on ? "Remove" : "Install") + " neon prompt (" + shell.binary + ")", shell.displayPath(), () -> {
+                String error = NeonPrompt.setInstalled(shell, !on);
+                String done = error != null ? error
+                    : (on ? "Neon prompt removed from " : "Neon prompt added to ") + shell.displayPath() + ". Open a new session."
+                    + (!on && !shell.isShellInstalled() ? " Run: pkg install " + shell.binary : "");
+                activity.showToast(done, true);
+            }));
+        }
+        if (anyMissing) {
+            commands.add(new Command("Install neon prompt (all shells)", "bash zsh fish", () -> {
+                StringBuilder problems = new StringBuilder();
+                for (NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
+                    String error = NeonPrompt.setInstalled(shell, true);
+                    if (error != null) problems.append(shell.binary).append(": ").append(error).append(' ');
+                }
+                activity.showToast(problems.length() > 0 ? problems.toString()
+                    : "Neon prompt added for bash, zsh and fish. Open a new session.", true);
+            }));
+        }
+        if (anyInstalled) {
+            commands.add(new Command("Remove neon prompt (all shells)", "bash zsh fish", () -> {
+                StringBuilder problems = new StringBuilder();
+                for (NeonPrompt.Shell shell : NeonPrompt.Shell.values()) {
+                    String error = NeonPrompt.setInstalled(shell, false);
+                    if (error != null) problems.append(shell.binary).append(": ").append(error).append(' ');
+                }
+                activity.showToast(problems.length() > 0 ? problems.toString() : "Neon prompt removed from all shells.", true);
+            }));
+        }
         commands.add(new Command("Toggle keyboard", "Ctrl+Alt+K", view::onToggleSoftKeyboardRequest));
         commands.add(new Command("Increase font size", "Ctrl+Alt++", () -> view.changeFontSize(true)));
         commands.add(new Command("Decrease font size", "Ctrl+Alt+-", () -> view.changeFontSize(false)));
@@ -251,6 +358,17 @@ public final class CommandPalette {
             for (String line : PaletteSources.parseHistory(readTail(history, PaletteSources.MAX_HISTORY_BYTES), PaletteSources.HISTORY_LIMIT)) {
                 String title = "$ " + (line.length() > 80 ? line.substring(0, 79) + "…" : line);
                 commands.add(new Command("hist:" + line, title, "history", true, false, () -> sendText(current, line, false)));
+            }
+        }
+        // Linux distros: proot-distro (no root) and chroot-distro (root). Risky commands are only typed.
+        if (current != null) {
+            boolean prootInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, ProotDistro.BINARY).exists();
+            for (final ShellAction item : ProotDistro.items(prootInstalled, installedProotContainers())) {
+                commands.add(shellCommand(item, current));
+            }
+            boolean chrootInstalled = new File(TermuxConstants.TERMUX_BIN_PREFIX_DIR, ChrootDistro.BINARY).exists();
+            for (final ShellAction item : ChrootDistro.items(chrootInstalled)) {
+                commands.add(shellCommand(item, current));
             }
         }
         commands.add(new Command("Settings", "", () -> activity.startActivity(new Intent(activity, SettingsActivity.class))));

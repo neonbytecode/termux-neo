@@ -1,0 +1,45 @@
+name: Neo CI
+
+# Termux Neo: build and test every push and pull request on neo/main.
+# (Upstream's workflows only run on master, so they never cover this fork's branch.)
+
+on:
+  push:
+    branches:
+      - neo/main
+  pull_request:
+    branches:
+      - neo/main
+
+concurrency:
+  group: neo-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v6
+
+      - name: Setup java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: gradle
+
+      - name: Build debug APKs
+        run: ./gradlew assembleDebug
+
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest :terminal-emulator:testDebugUnitTest
+
+      - name: Upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/tests
+            terminal-emulator/build/reports/tests

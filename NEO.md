@@ -27,3 +27,40 @@ Needs NDK 29.0.14206865. JDK 26 is too new for this AGP; use JDK 21.
 - `app/src/main/res/values*/colors.xml`, `themes.xml`: light and night app palettes.
 
 Licensed GPLv3 like upstream. Upstream remote: `git fetch upstream`.
+
+## Testing
+
+- Unit tests: `./gradlew :app:testDebugUnitTest :terminal-emulator:testDebugUnitTest`
+- Emulator smoke test (clean install, dark and light, palette and drawer screenshots, crash/SELinux log checks):
+  `scripts/smoke.sh` (start the emulator first; it only accepts `emulator-*` serials).
+- CI: `.github/workflows/neo_ci.yml` builds and tests every push and pull request on `neo/main`.
+
+### Pitfall: do not update the app in place on the emulator
+Repeated `adb install -r` over a running app was seen to leave new shells failing with
+`exec(".../bin/login"): Permission denied` (the log showed the app moving to a stricter SELinux domain). A clean
+uninstall and install fixed it. The smoke script always installs cleanly. The cause is not confirmed; check this
+again on a real device before trusting in-place updates.
+
+## Syncing with upstream
+
+The fork is meant to merge cleanly, so keep changes in new classes and use short hooks in upstream files.
+Do this about once a month:
+
+    git fetch upstream
+    git checkout -b sync/$(date +%Y-%m) neo/main
+    git merge upstream/master        # resolve conflicts; the usual hot spots are listed below
+    ./gradlew assembleDebug :app:testDebugUnitTest :terminal-emulator:testDebugUnitTest
+    scripts/smoke.sh                 # then review the screenshots in build/smoke/
+    git checkout neo/main && git merge --ff-only sync/$(date +%Y-%m) && git push
+
+Likely conflict spots (files we edit): `TermuxActivity.java`, `TermuxTerminalSessionActivityClient.java`,
+`TermuxTerminalViewClient.java`, `TermuxSessionsListViewController.java`, `activity_termux.xml`,
+`TerminalColorScheme.java`, `ExtraKeysConstants.java`, `TermuxPropertyConstants.java`, `values/strings.xml`.
+Record any non-trivial conflict and how it was resolved below so the next merge is faster.
+
+### Sync log
+- 2026-10-01: fork is 16 commits ahead of and 0 behind `upstream/master`.
+
+## Roadmap
+
+See `docs/ROADMAP.md` (Oct 2026 – Dec 2027).

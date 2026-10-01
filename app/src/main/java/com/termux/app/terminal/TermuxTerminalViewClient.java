@@ -245,6 +245,11 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
             mTermuxTerminalSessionActivityClient.removeFinishedSession(currentSession);
             return true;
         } else if (!mActivity.getProperties().areHardwareKeyboardShortcutsDisabled() &&
+            e.isCtrlPressed() && e.isShiftPressed() && !e.isAltPressed() && keyCode == KeyEvent.KEYCODE_P) {
+            // Ctrl+Shift+P opens the command palette, like the command palette in code editors.
+            com.termux.app.CommandPalette.show(mActivity);
+            return true;
+        } else if (!mActivity.getProperties().areHardwareKeyboardShortcutsDisabled() &&
             e.isCtrlPressed() && e.isAltPressed()) {
             // Get the unmodified code point:
             int unicodeChar = e.getUnicodeChar(0);
