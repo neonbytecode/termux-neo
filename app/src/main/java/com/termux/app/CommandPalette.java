@@ -125,10 +125,10 @@ public final class CommandPalette {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_BOTTOM_PADDING_DP));
-        if (NeoUiDesign.isGlass(activity)) {
+        if (NeoUiDesign.isRounded(activity)) {
             GradientDrawable glass = new GradientDrawable();
             glass.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 0xf0));
-            glass.setCornerRadius(22 * density);
+            glass.setCornerRadius(NeoUiDesign.current(activity).cornerDp * 1.5f * density);
             glass.setStroke(Math.max(1, Math.round(density)), androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x99));
             root.setBackground(glass);
         } else {

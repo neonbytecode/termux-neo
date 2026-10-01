@@ -62,10 +62,11 @@ public final class SessionTabs {
         final int accent = activity.getChromeAccent();
         final float density = activity.getResources().getDisplayMetrics().density;
 
-        if (NeoUiDesign.isGlass(activity)) {
+        NeoUiDesign design = NeoUiDesign.current(activity);
+        if (design.rounded) {
             GradientDrawable glass = new GradientDrawable();
             glass.setColor(ColorUtils.setAlphaComponent(activity.getChromeSurface(), 0xe8));
-            glass.setCornerRadius(NeoTokens.dp(activity.getResources(), 14));
+            glass.setCornerRadius(NeoTokens.dp(activity.getResources(), design.cornerDp));
             glass.setStroke(NeoTokens.dp(activity.getResources(), 1), ColorUtils.setAlphaComponent(accent, 0x55));
             bar.setBackground(glass);
         } else {
@@ -145,10 +146,10 @@ public final class SessionTabs {
         if (palette != null) {
             float density = activity.getResources().getDisplayMetrics().density;
             palette.setTextColor(activity.getChromeAccent());
-            if (NeoUiDesign.isGlass(activity)) {
+            if (NeoUiDesign.isRounded(activity)) {
                 GradientDrawable glass = new GradientDrawable();
                 glass.setColor(ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x28));
-                glass.setCornerRadius(12 * density);
+                glass.setCornerRadius(NeoUiDesign.current(activity).cornerDp * density);
                 glass.setStroke(Math.max(1, Math.round(density)), ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x88));
                 palette.setBackground(glass);
             } else {
@@ -215,10 +216,10 @@ public final class SessionTabs {
         tab.setAllCaps(true);
         tab.setLetterSpacing(0.08f);
         tab.setTypeface(android.graphics.Typeface.MONOSPACE, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-        if (NeoUiDesign.isGlass(activity)) {
+        if (NeoUiDesign.isRounded(activity)) {
             GradientDrawable glass = new GradientDrawable();
             glass.setColor(ColorUtils.setAlphaComponent(accent, selected ? 0x38 : 0x16));
-            glass.setCornerRadius(10 * density);
+            glass.setCornerRadius(NeoUiDesign.current(activity).cornerDp * density);
             glass.setStroke(Math.max(1, Math.round(density)), ColorUtils.setAlphaComponent(accent, selected ? 0xb0 : 0x55));
             tab.setBackground(glass);
         } else {

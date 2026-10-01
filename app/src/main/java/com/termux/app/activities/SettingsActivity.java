@@ -102,10 +102,7 @@ public class SettingsActivity extends AppCompatActivity {
 
                 android.view.View swatch = new android.view.View(context);
                 android.graphics.drawable.GradientDrawable preview = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                    design == NeoUiDesign.MORPHISM_GLASS
-                        ? new int[]{0xff6f78a8, 0xffd7d9e8, 0xff8b90c7}
-                        : new int[]{0xff090a12, 0xff3c2c72, 0xfffcee0a});
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR, previewColors(design));
                 preview.setCornerRadius(14 * getResources().getDisplayMetrics().density);
                 preview.setStroke(Math.max(1, Math.round(getResources().getDisplayMetrics().density)), 0x88999999);
                 swatch.setBackground(preview);
@@ -120,8 +117,7 @@ public class SettingsActivity extends AppCompatActivity {
                 title.setText(design.label + (design == selected ? "  ✓" : ""));
                 title.setTextSize(16);
                 android.widget.TextView description = new android.widget.TextView(context);
-                description.setText(design == NeoUiDesign.MORPHISM_GLASS
-                    ? R.string.neo_ui_design_glass_preview : R.string.neo_ui_design_neo_preview);
+                description.setText(design.description);
                 description.setTextSize(12);
                 description.setAlpha(0.72f);
                 text.addView(title);
@@ -146,6 +142,22 @@ public class SettingsActivity extends AppCompatActivity {
                 .create();
             for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setTag(dialog);
             dialog.show();
+        }
+
+        private int[] previewColors(NeoUiDesign design) {
+            switch (design) {
+                case MORPHISM_GLASS:
+                    return new int[]{0xff6f78a8, 0xffd7d9e8, 0xff8b90c7};
+                case AURORA_STUDIO:
+                    return new int[]{0xff152a5f, 0xff5c4db1, 0xff8de8d2};
+                case MONO_TERMINAL:
+                    return new int[]{0xff050505, 0xff242424, 0xffb8ff66};
+                case SOLARIZED_FOCUS:
+                    return new int[]{0xff002b36, 0xff268bd2, 0xfffdf6e3};
+                case NEO:
+                default:
+                    return new int[]{0xff090a12, 0xff3c2c72, 0xfffcee0a};
+            }
         }
 
         private void configureTermuxAPIPreference(@NonNull Context context) {

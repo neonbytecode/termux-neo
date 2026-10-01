@@ -64,13 +64,14 @@ public final class ChromeController {
         }
 
         boolean lightBackground = TerminalColors.getPerceivedBrightnessOfColor(bg) >= 130;
-        boolean glass = NeoUiDesign.isGlass(activity);
-        int chromeSurface = glass
-            ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, accentColor, 0.16f), 0xe8)
-            : surface;
-        int chromeRaised = glass
-            ? ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, textColor, 0.18f), 0xf0)
-            : raised;
+        NeoUiDesign design = NeoUiDesign.current(activity);
+        boolean rounded = design.rounded;
+        int chromeSurface = design == NeoUiDesign.NEO
+            ? surface
+            : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, accentColor, design.surfaceBlend), design.surfaceAlpha);
+        int chromeRaised = design == NeoUiDesign.NEO
+            ? raised
+            : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, textColor, design.surfaceBlend + 0.06f), design.surfaceAlpha);
         activity.getWindow().setStatusBarColor(bg);
         activity.getWindow().setNavigationBarColor(bg);
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(
@@ -79,12 +80,12 @@ public final class ChromeController {
         insets.setAppearanceLightNavigationBars(lightBackground);
 
         View drawer = activity.findViewById(R.id.left_drawer);
-        if (drawer != null) drawer.setBackground(glass
-            ? glassBackground(chromeSurface, accentColor, 18 * activity.getResources().getDisplayMetrics().density)
+        if (drawer != null) drawer.setBackground(rounded
+            ? glassBackground(chromeSurface, accentColor, design.cornerDp * activity.getResources().getDisplayMetrics().density)
             : new ColorDrawable(surface));
         View commandFab = activity.findViewById(R.id.command_fab);
         if (commandFab != null) {
-            if (glass) {
+            if (rounded) {
                 GradientDrawable fab = new GradientDrawable();
                 fab.setColor(ColorUtils.setAlphaComponent(accentColor, 0x40));
                 fab.setCornerRadius(28 * activity.getResources().getDisplayMetrics().density);
@@ -109,7 +110,7 @@ public final class ChromeController {
         View pager = activity.findViewById(R.id.terminal_toolbar_view_pager);
         if (pager != null) {
             LayerDrawable toolbar = new LayerDrawable(new Drawable[]{
-                glass ? glassBackground(chromeSurface, accentColor, 14 * activity.getResources().getDisplayMetrics().density)
+                rounded ? glassBackground(chromeSurface, accentColor, design.cornerDp * activity.getResources().getDisplayMetrics().density)
                     : new ColorDrawable(surface), new ColorDrawable(accentColor)});
             if (android.os.Build.VERSION.SDK_INT >= 23) {
                 toolbar.setLayerGravity(1, Gravity.TOP);
