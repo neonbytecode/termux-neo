@@ -28,12 +28,15 @@ public class PaletteGeometryTest {
         // subtracted it, which under-reported the usable height by that much.
         int visibleBottom = 1400;
         int topOffset = 120;
-        int correct = PaletteGeometry.fitHeight(visibleBottom, 24, MAX_HEIGHT);
+        assertEquals("the offset must not be counted twice", 1376,
+            PaletteGeometry.fitHeight(visibleBottom, 24, MAX_HEIGHT));
+        // The pre-fix code subtracted the offset here, under-sizing the panel by that much. This
+        // test is what caught it, so keep the arithmetic visible; the call site is covered by
+        // PaletteWindowFitterTest, which fails if the subtraction comes back.
         int buggy = Math.min(MAX_HEIGHT, visibleBottom - topOffset - 24);
-        assertEquals("the offset must not be counted twice", 1376, correct);
         assertEquals("documents the regression this replaces", 1256, buggy);
         assertTrue("the bug under-sized the panel by the top offset",
-            correct - buggy == topOffset);
+            1376 - buggy == topOffset);
     }
 
     @Test

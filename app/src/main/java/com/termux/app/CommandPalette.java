@@ -289,16 +289,7 @@ public final class CommandPalette {
 
             // Keep the whole panel (including the footer) above the on-screen keyboard: follow the
             // visible display area and shrink the window to fit whenever it changes.
-            final int[] appliedHeight = {maxHeight};
-            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                android.graphics.Rect visible = new android.graphics.Rect();
-                root.getWindowVisibleDisplayFrame(visible);
-                int fit = PaletteGeometry.fitHeight(visible.bottom, bottomGap, maxHeight);
-                if (fit > 0 && fit != appliedHeight[0]) {
-                    appliedHeight[0] = fit;
-                    window.setLayout(width, fit);
-                }
-            });
+            installKeyboardResize(root, window, width, maxHeight, bottomGap);
         }
         dialog.setOnDismissListener(d -> {
             if (sVisible == dialog) sVisible = null;
@@ -306,6 +297,34 @@ public final class CommandPalette {
         sVisible = dialog;
         dialog.show();
         input.requestFocus();
+    }
+
+    /**
+     * Shrink the palette window to whatever is left above the on-screen keyboard, re-evaluated on
+     * every global layout so it follows the keyboard appearing and disappearing.
+     *
+     * <p>Extracted so the behaviour is reachable from a test: this emulator's IME reports itself
+     * visible while rendering no keyboard, so the path cannot be checked by hand here.
+     *
+     * <p>The visible frame is in the <em>dialog window's</em> coordinate space and the window is
+     * already offset from the top of the screen, so the top offset is deliberately not subtracted
+     * again. Doing so under-sized the panel by that much every time the keyboard was up.
+     *
+     * @param bottomGap pixels to keep between the panel and the keyboard
+     */
+    static void installKeyboardResize(final View root, final Window window, final int width,
+                                      final int maxHeight, final int bottomGap) {
+        final int[] appliedHeight = {maxHeight};
+        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            android.graphics.Rect visible = new android.graphics.Rect();
+            root.getWindowVisibleDisplayFrame(visible);
+            int fit = PaletteGeometry.fitHeight(visible.bottom, bottomGap, maxHeight);
+            // A collapsed visible frame means "ignore", not "collapse the panel".
+            if (fit > 0 && fit != appliedHeight[0]) {
+                appliedHeight[0] = fit;
+                window.setLayout(width, fit);
+            }
+        });
     }
 
     private static void run(Dialog dialog, PaletteStore store, Command command) {
