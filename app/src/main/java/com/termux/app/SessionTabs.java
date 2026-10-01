@@ -248,6 +248,9 @@ public final class SessionTabs {
         int h = Math.round(12 * density), v = Math.round(6 * density);
         tab.setPadding(h, v, h, v);
         tab.setMinHeight(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
+        // Height was already floored, so a short tab like "+" was only 32dp wide. A min width keeps
+        // every tab, and the add button, at a reliably hittable size.
+        tab.setMinWidth(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
 
         tab.setAllCaps(true);
         tab.setLetterSpacing(0.08f);

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android's minimum recommended touch target, mirrored from NeoTokens.MIN_TOUCH_TARGET_DP
+         so XML-declared controls and code-built ones can agree on one number. -->
+    <dimen name="neo_min_touch_target">48dp</dimen>
+</resources>
