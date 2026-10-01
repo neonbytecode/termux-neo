@@ -100,6 +100,7 @@ public final class TerminalColorScheme {
     public void updateWith(Properties props) {
         reset();
         boolean cursorPropExists = false;
+        boolean backgroundPropExists = false;
         for (Map.Entry<Object, Object> entries : props.entrySet()) {
             String key = (String) entries.getKey();
             String value = (String) entries.getValue();
@@ -109,6 +110,7 @@ public final class TerminalColorScheme {
                 colorIndex = TextStyle.COLOR_INDEX_FOREGROUND;
             } else if (key.equals("background")) {
                 colorIndex = TextStyle.COLOR_INDEX_BACKGROUND;
+                backgroundPropExists = true;
             } else if (key.equals("cursor")) {
                 colorIndex = TextStyle.COLOR_INDEX_CURSOR;
                 cursorPropExists = true;
@@ -129,7 +131,8 @@ public final class TerminalColorScheme {
             mDefaultColors[colorIndex] = colorValue;
         }
 
-        if (!cursorPropExists)
+        // Keep the theme's own cursor color unless the user changed the background without a cursor.
+        if (!cursorPropExists && backgroundPropExists)
             setCursorColorForBackground();
     }
 
