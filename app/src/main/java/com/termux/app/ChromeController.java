@@ -90,6 +90,11 @@ public final class ChromeController {
             if (android.os.Build.VERSION.SDK_INT >= 23) {
                 toolbar.setLayerGravity(1, Gravity.TOP);
                 toolbar.setLayerHeight(1, NeoTokens.dp(activity.getResources(), NeoTokens.TOOLBAR_ACCENT_LINE_DP));
+                // The panel's top-left corner is cut, so start the line where the cut ends. A full-width
+                // line runs straight over the cut and leaves a stub beyond the diagonal.
+                if (scheme.design.shape == NeoUiDesign.Shape.CHAMFERED) {
+                    toolbar.setLayerInsetLeft(1, NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_CHAMFER_DP));
+                }
             }
             pager.setBackground(toolbar);
         }
