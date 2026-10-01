@@ -3,7 +3,9 @@ package com.termux.app;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Searchable Termux package operations and install suggestions for optional launcher tools. */
 public final class PackageManagerCatalog {
@@ -36,7 +38,9 @@ public final class PackageManagerCatalog {
             "termux-clipboard-set", "termux-notification", "termux-share", "termux-open",
             "termux-wifi-connectioninfo", "termux-wifi-scaninfo", "termux-job-scheduler"),
         new PackageTool("Proot-Distro", "proot-distro", "proot-distro"),
-        new PackageTool("Netcat", "netcat-openbsd", "nc"),
+        // Termux packages this as netcat-openbsd and it installs a netcat-openbsd binary. There is
+        // no "nc" here, so promising one would type a command that cannot run.
+        new PackageTool("Netcat", "netcat-openbsd", "netcat-openbsd"),
         new PackageTool("HTTP download (curl)", "curl", "curl"),
         new PackageTool("HTTP download (wget)", "wget", "wget"),
         new PackageTool("Fast text search (ripgrep)", "ripgrep", "rg"),
@@ -64,12 +68,37 @@ public final class PackageManagerCatalog {
     }
 
     /** Return the Termux package used by a launcher binary, or {@code null} when it is not cataloged. */
+    /**
+     * Names people actually type that no package installs under that spelling, mapped to the
+     * package that provides the real thing. Termux ships binutils with a g prefix to avoid
+     * clashing with the system, and netcat as netcat-openbsd, so "objdump" and "nc" are what
+     * someone reaches for and what they will type at the prompt.
+     */
+    private static final Map<String, String> COMMAND_ALIASES = new HashMap<>();
+    static {
+        COMMAND_ALIASES.put("nc", "netcat-openbsd");
+        COMMAND_ALIASES.put("netcat", "netcat-openbsd");
+        COMMAND_ALIASES.put("objdump", "binutils");
+        COMMAND_ALIASES.put("readelf", "binutils");
+        COMMAND_ALIASES.put("addr2line", "binutils");
+        COMMAND_ALIASES.put("nm", "binutils");
+        COMMAND_ALIASES.put("ar", "binutils");
+        COMMAND_ALIASES.put("ld", "binutils");
+        COMMAND_ALIASES.put("strings", "binutils");
+    }
+
+    /**
+     * Return the Termux package used by a launcher binary, or {@code null} when it is not cataloged.
+     *
+     * <p>A real installed binary wins over an alias, so a package that genuinely does provide the
+     * name is never second-guessed by the table above.
+     */
     public static String packageForCommand(String command) {
         if (command == null) return null;
         for (PackageTool tool : TOOLS) {
             if (tool.commands.contains(command)) return tool.packageNames;
         }
-        return null;
+        return COMMAND_ALIASES.get(command);
     }
 
     /** Operations stay typed for review; {@code pkg} performs its own confirmation when run. */

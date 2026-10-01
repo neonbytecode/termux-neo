@@ -2,6 +2,7 @@ package com.termux.app;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -70,6 +71,40 @@ public class PackageSuggestionsTest {
                 String resolved = PackageManagerCatalog.packageForCommand(command);
                 assertTrue(command + " resolves to a package", resolved != null && !resolved.isEmpty());
             }
+        }
+    }
+
+    @Test
+    public void theNamesPeopleTypeStillResolveEvenThoughTheBinariesAreRenamed() {
+        // The catalog tells the truth about binary names, but someone who types "objdump" or "nc"
+        // at the prompt should still be told which package to install. That is what the aliases
+        // are for, and this is the behaviour they exist to protect.
+        assertEquals("netcat-openbsd", PackageManagerCatalog.packageForCommand("nc"));
+        assertEquals("netcat-openbsd", PackageManagerCatalog.packageForCommand("netcat"));
+        assertEquals("binutils", PackageManagerCatalog.packageForCommand("objdump"));
+        assertEquals("binutils", PackageManagerCatalog.packageForCommand("readelf"));
+        assertEquals("binutils", PackageManagerCatalog.packageForCommand("ar"));
+    }
+
+    @Test
+    public void anAliasNeverOverridesARealBinary() {
+        // If a package genuinely installs the name, the catalog's own answer must win over the
+        // convenience table, otherwise the alias would quietly misreport it.
+        for (PackageManagerCatalog.PackageTool tool : PackageManagerCatalog.tools()) {
+            for (String command : tool.commands) {
+                assertEquals(tool.packageNames, PackageManagerCatalog.packageForCommand(command));
+            }
+        }
+    }
+
+    @Test
+    public void netcatSuggestsTheBinaryThatIsActuallyInstalled() {
+        for (PackageManagerCatalog.PackageTool tool : PackageManagerCatalog.tools()) {
+            if (!tool.packageNames.equals("netcat-openbsd")) continue;
+            assertTrue("netcat-openbsd installs netcat-openbsd, not nc",
+                tool.commands.contains("netcat-openbsd"));
+            assertFalse("there is no nc binary to suggest",
+                tool.commands.contains("nc"));
         }
     }
 }
