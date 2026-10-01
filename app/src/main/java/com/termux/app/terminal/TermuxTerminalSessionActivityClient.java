@@ -494,6 +494,30 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     }
 
 
+    /** The light/dark default palette that existing sessions' emulators were last reset to. */
+    private static Boolean sSessionColorsLight = null;
+
+    /**
+     * Reset the colors of all running sessions to the active theme's defaults, but only if the
+     * light/dark mode changed since they were last set. Sessions outlive activity recreation, so
+     * without this they keep the previous theme's palette after a system theme switch. Doing it
+     * only on a change keeps colors that programs set themselves via OSC sequences.
+     */
+    public void resetSessionColorsOnThemeChange() {
+        boolean light = TerminalColorScheme.sUseLightDefaults;
+        Boolean previous = sSessionColorsLight;
+        sSessionColorsLight = light;
+        if (previous == null || previous == light || mActivity.getTermuxService() == null) return;
+        for (TermuxSession termuxSession : mActivity.getTermuxService().getTermuxSessions()) {
+            TerminalSession session = termuxSession.getTerminalSession();
+            if (session != null && session.getEmulator() != null) {
+                session.getEmulator().mColors.reset();
+            }
+        }
+        updateBackgroundColor();
+        mActivity.getTerminalView().onScreenUpdated();
+    }
+
     public void checkForFontAndColors() {
         try {
             File colorsFile = TermuxConstants.TERMUX_COLOR_PROPERTIES_FILE;

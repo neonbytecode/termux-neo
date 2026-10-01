@@ -391,6 +391,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         setTermuxSessionsListView();
 
+        if (mTermuxTerminalSessionActivityClient != null)
+            mTermuxTerminalSessionActivityClient.resetSessionColorsOnThemeChange();
+
         final Intent intent = getIntent();
         setIntent(null);
 
