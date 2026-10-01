@@ -80,3 +80,4 @@ Record any non-trivial conflict and how it was resolved below so the next merge 
 ## Roadmap
 
 See `docs/ROADMAP.md` (Oct 2026 – Dec 2027).
+The design research and premium UI quality bar are documented in `docs/NEON_DESIGN_RESEARCH.md`.
