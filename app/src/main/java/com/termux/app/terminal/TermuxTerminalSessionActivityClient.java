@@ -306,6 +306,7 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         // be stale, like current session not selected or scrolled to.
         checkAndScrollToSession(session);
         updateBackgroundColor();
+        com.termux.app.SessionTabs.update(mActivity);
     }
 
     void notifyOfSessionChange() {

@@ -938,6 +938,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         if (mTermuxSessionListViewController != null)
             mTermuxSessionListViewController.notifyDataSetChanged();
+        SessionTabs.update(this);
     }
 
     public DrawerLayout getDrawer() {
@@ -963,6 +964,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
 
     public void termuxSessionListNotifyUpdated() {
+        SessionTabs.update(this);
         mTermuxSessionListViewController.notifyDataSetChanged();
     }
 
