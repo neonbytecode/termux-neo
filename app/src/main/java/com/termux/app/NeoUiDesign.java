@@ -4,8 +4,8 @@ import android.content.Context;
 
 /** User-selectable visual language for Termux Neo's app chrome. */
 public enum NeoUiDesign {
-    NEO("neo", "Neo", Shape.CHAMFERED, false, true, true, true, 8, 0.92f, 0.08f, 160,
-        "Angular neon panels and chamfered controls"),
+    NEO("neo", "Cyberpunk Neon", Shape.CHAMFERED, false, true, true, true, 8, 0.92f, 0.08f, 160,
+        "Night-city blacks, hazard-yellow highlights, cyan telemetry, and clipped corners"),
     MORPHISM_GLASS("morphism_glass", "Morphism Glass macOS", Shape.GLASS, true, false, false, false, 14, 1.0f, 0.01f, 220,
         "Translucent rounded surfaces with macOS-inspired depth"),
     AURORA_STUDIO("aurora_studio", "Aurora Studio", Shape.AURORA, false, true, false, false, 18, 1.08f, 0.01f, 260,

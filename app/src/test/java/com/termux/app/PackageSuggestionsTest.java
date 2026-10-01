@@ -75,6 +75,21 @@ public class PackageSuggestionsTest {
     }
 
     @Test
+    public void binutilsIsListedUnderTheNamesItActuallyInstalls() {
+        // Read out of the binutils .deb rather than assumed. Termux prefixes these with a g to
+        // stay clear of the system tools, and ships ld only as ld.bfd, so "objdump", "ar" and
+        // "ld" are three names that do not exist here. The row shows this list to the user as
+        // "Provides ...", so a wrong name is a wrong promise.
+        String[] real = {"as", "gar", "gobjdump", "greadelf", "gnm", "gaddr2line", "gprof"};
+        List<String> claimed = null;
+        for (PackageManagerCatalog.PackageTool tool : PackageManagerCatalog.tools()) {
+            if (tool.packageNames.equals("binutils")) claimed = tool.commands;
+        }
+        assertNotNull("binutils should be cataloged", claimed);
+        assertEquals(Arrays.asList(real), claimed);
+    }
+
+    @Test
     public void theNamesPeopleTypeStillResolveEvenThoughTheBinariesAreRenamed() {
         // The catalog tells the truth about binary names, but someone who types "objdump" or "nc"
         // at the prompt should still be told which package to install. That is what the aliases

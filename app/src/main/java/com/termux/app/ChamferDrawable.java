@@ -65,7 +65,9 @@ public final class ChamferDrawable extends Drawable {
         this.hasStroke = strokeColor != 0 && strokeWidth > 0;
         this.hasGlow = hasStroke && glowRadius > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
         this.hasScanlines = scanPeriod > 0;
-        this.scanColor = 0x14000000;
+        // Echo the current edge color through very faint scanlines so selected controls pick up
+        // their yellow/cyan accent instead of receiving generic black striping.
+        this.scanColor = NeoDesignScheme.alpha(strokeColor, 0x18);
 
         fillPaint.setStyle(Paint.Style.FILL);
         fillPaint.setColor(fillColor);
@@ -134,7 +136,7 @@ public final class ChamferDrawable extends Drawable {
         // The glow has its own built-in translucency, so scale it rather than replacing it,
         // and the scanlines are a fixed faint tint that should fade with the rest.
         glowPaint.setAlpha(Math.round(0x99f * (alpha / 255f)));
-        scanPaint.setAlpha(Math.round(0xff * (alpha / 255f)));
+        scanPaint.setAlpha(Math.round(0x18 * (alpha / 255f)));
         invalidateSelf();
     }
 

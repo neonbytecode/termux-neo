@@ -38,7 +38,7 @@ public final class PackageManagerDialog {
 
     /** Matches the command palette so the two panels line up when one replaces the other. */
     private static final int MAX_PANEL_WIDTH_DP = 840;
-    private static final float PANEL_HEIGHT_FRACTION = 0.72f;
+    private static final float PANEL_HEIGHT_FRACTION = 0.80f;
 
     private static Dialog dialog;
 
@@ -65,7 +65,7 @@ public final class PackageManagerDialog {
         final Context context = activity;
         final NeoDesignScheme scheme = activity.getChromeScheme();
         final float density = activity.getResources().getDisplayMetrics().density;
-        final int pad = NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_PADDING_DP);
+        final int pad = NeoTokens.dp(activity.getResources(), 12);
         final int text = scheme.text;
         final int muted = scheme.mutedText;
 
@@ -78,11 +78,27 @@ public final class PackageManagerDialog {
         root.setPadding(pad, pad, pad, NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_BOTTOM_PADDING_DP));
         root.setBackground(NeoSurfaceFactory.panel(context, scheme));
 
+        TextView heading = new TextView(context);
+        heading.setText("PACKAGE DECK  /  LOCAL + CURATED");
+        heading.setTextColor(scheme.accent);
+        heading.setTextSize(10);
+        heading.setAllCaps(true);
+        heading.setLetterSpacing(0.12f);
+        heading.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        heading.setPadding(NeoTokens.dp(context.getResources(), 2), 0, 0,
+            NeoTokens.dp(context.getResources(), 3));
+        root.addView(heading);
+
         final EditText input = new EditText(context);
         input.setHint("Search packages");
         input.setSingleLine(true);
+        input.setTextSize(14);
+        input.setMinHeight(NeoTokens.dp(context.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
+        input.setPadding(NeoTokens.dp(context.getResources(), 8), NeoTokens.dp(context.getResources(), 4),
+            NeoTokens.dp(context.getResources(), 8), NeoTokens.dp(context.getResources(), 4));
         input.setTextColor(text);
         input.setHintTextColor(muted);
+        input.setBackground(NeoSurfaceFactory.control(context, scheme, false));
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         if (scheme.design.monospace) input.setTypeface(android.graphics.Typeface.MONOSPACE);
@@ -93,27 +109,30 @@ public final class PackageManagerDialog {
 
         final TextView statusLine = new TextView(context);
         statusLine.setTextColor(muted);
-        statusLine.setTextSize(12);
+        statusLine.setTextSize(10);
         statusLine.setLetterSpacing(scheme.design.letterSpacing);
-        statusLine.setPadding(0, NeoTokens.dp(context.getResources(), 6), 0, 0);
+        statusLine.setPadding(0, NeoTokens.dp(context.getResources(), 3), 0, 0);
         root.addView(statusLine);
 
         final Rows rows = new Rows(context, scheme, session, muted, text);
         LinearLayout filters = new LinearLayout(context);
         filters.setOrientation(LinearLayout.HORIZONTAL);
-        filters.setPadding(0, NeoTokens.dp(context.getResources(), 8), 0,
-            NeoTokens.dp(context.getResources(), 6));
+        filters.setPadding(0, NeoTokens.dp(context.getResources(), 4), 0,
+            NeoTokens.dp(context.getResources(), 3));
         TextView[] filterViews = new TextView[3];
         String[] filterLabels = {"All", "Installed", "Discover"};
         for (int i = 0; i < filterLabels.length; i++) {
             final int mode = i;
             TextView filter = new TextView(context);
             filter.setText(filterLabels[i]);
-            filter.setTextSize(13);
+            filter.setTextSize(12);
+            filter.setAllCaps(true);
+            filter.setLetterSpacing(0.06f);
+            filter.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
             filter.setGravity(Gravity.CENTER);
-            filter.setPadding(NeoTokens.dp(context.getResources(), 14),
-                NeoTokens.dp(context.getResources(), 9), NeoTokens.dp(context.getResources(), 14),
-                NeoTokens.dp(context.getResources(), 9));
+            filter.setPadding(NeoTokens.dp(context.getResources(), 10),
+                NeoTokens.dp(context.getResources(), 5), NeoTokens.dp(context.getResources(), 10),
+                NeoTokens.dp(context.getResources(), 5));
             filter.setMinHeight(NeoTokens.dp(context.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
             filter.setContentDescription(filterLabels[i] + " packages");
             filter.setOnClickListener(v -> {
@@ -133,6 +152,49 @@ public final class PackageManagerDialog {
         }
         root.addView(filters);
         filterViews[0].performClick();
+
+        android.widget.HorizontalScrollView categoryScroller = new android.widget.HorizontalScrollView(context);
+        categoryScroller.setHorizontalScrollBarEnabled(false);
+        categoryScroller.setFillViewport(false);
+        LinearLayout categoryRow = new LinearLayout(context);
+        categoryRow.setOrientation(LinearLayout.HORIZONTAL);
+        categoryRow.setPadding(0, 0, 0, NeoTokens.dp(context.getResources(), 4));
+        List<TextView> categoryViews = new ArrayList<>();
+        List<String> categoryLabels = new ArrayList<>();
+        categoryLabels.add("All categories");
+        categoryLabels.addAll(PackageManagerCatalog.categories());
+        for (int i = 0; i < categoryLabels.size(); i++) {
+            final int selected = i;
+            final String label = categoryLabels.get(i);
+            TextView chip = new TextView(context);
+            chip.setText(label);
+            chip.setTextSize(11);
+            chip.setLetterSpacing(0.015f);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(NeoTokens.dp(context.getResources(), 9),
+                NeoTokens.dp(context.getResources(), 4), NeoTokens.dp(context.getResources(), 9),
+                NeoTokens.dp(context.getResources(), 4));
+            chip.setMinHeight(NeoTokens.dp(context.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
+            chip.setContentDescription("Filter packages by " + label);
+            chip.setOnClickListener(v -> {
+                rows.categoryFilter = selected == 0 ? "" : label;
+                for (int j = 0; j < categoryViews.size(); j++) {
+                    boolean active = j == selected;
+                    categoryViews.get(j).setTextColor(active ? scheme.accent : muted);
+                    categoryViews.get(j).setBackground(NeoSurfaceFactory.control(context, scheme, active));
+                    categoryViews.get(j).setSelected(active);
+                }
+                rows.rebuild();
+            });
+            categoryViews.add(chip);
+            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            chipParams.rightMargin = NeoTokens.dp(context.getResources(), 6);
+            categoryRow.addView(chip, chipParams);
+        }
+        categoryScroller.addView(categoryRow);
+        root.addView(categoryScroller);
+        categoryViews.get(0).performClick();
         final ListView list = new ListView(context);
         list.setDivider(null);
         list.setDividerHeight(0);
@@ -140,19 +202,30 @@ public final class PackageManagerDialog {
         list.setAdapter(rows);
         root.addView(list, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        TextView emptyState = new TextView(context);
+        emptyState.setGravity(Gravity.CENTER);
+        emptyState.setTextColor(muted);
+        emptyState.setTextSize(12);
+        emptyState.setPadding(pad, pad, pad, pad);
+        emptyState.setVisibility(View.GONE);
+        root.addView(emptyState, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        list.setEmptyView(emptyState);
 
         final TextView footer = new TextView(context);
         footer.setText(session == null
             ? "Open a session to install or remove packages"
             : "Tap a package to type the command  ·  esc close");
         footer.setTextColor(muted);
-        footer.setTextSize(11);
+        footer.setTextSize(10);
         footer.setLetterSpacing(scheme.design.letterSpacing);
-        footer.setPadding(0, NeoTokens.dp(context.getResources(), 8), 0, 0);
+        footer.setPadding(0, NeoTokens.dp(context.getResources(), 5), 0, 0);
         root.addView(footer);
 
         created.setContentView(root);
         rows.statusLine = statusLine;
+        rows.emptyState = emptyState;
+        rows.rebuild();
 
         list.setOnItemClickListener((parent, view, position, id) -> {
             Row row = rows.items.get(position);
@@ -191,13 +264,16 @@ public final class PackageManagerDialog {
             @Override
             public void onLoaded(List<InstalledPackages.Entry> entries) {
                 rows.installed = entries;
+                rows.loadPending = false;
+                rows.loadError = "";
                 rows.rebuild();
             }
 
             @Override
             public void onFailed(String message) {
-                statusLine.setText("Could not read packages: " + message);
-                statusLine.setTextColor(scheme.error);
+                rows.loadPending = false;
+                rows.loadError = message;
+                rows.rebuild();
             }
         });
     }
@@ -258,8 +334,12 @@ public final class PackageManagerDialog {
         final List<Row> items = new ArrayList<>();
         List<InstalledPackages.Entry> installed = new ArrayList<>();
         String query = "";
+        String categoryFilter = "";
         int mode;
         TextView statusLine;
+        TextView emptyState;
+        boolean loadPending = true;
+        String loadError = "";
 
         Rows(Context context, NeoDesignScheme scheme, TerminalSession session, int muted, int text) {
             this.context = context;
@@ -272,14 +352,10 @@ public final class PackageManagerDialog {
 
         void rebuild() {
             items.clear();
-            if (installed.isEmpty()) {
-                notifyDataSetChanged();
-                if (statusLine != null) statusLine.setText("No packages loaded yet");
-                return;
-            }
             List<InstalledPackages.Entry> found = InstalledPackages.search(installed, query);
             if (mode != 2) {
                 for (InstalledPackages.Entry entry : found) {
+                    if (!matchesCategory(entry.name)) continue;
                     String detail = entry.description;
                     String subtitle = detail.isEmpty() ? entry.subtitle() : detail;
                     String command = entry.essential
@@ -293,19 +369,35 @@ public final class PackageManagerDialog {
                 List<InstalledPackages.Candidate> missing = InstalledPackages.suggestions(
                     PackageSuggestions.candidates(), installed, query);
                 for (InstalledPackages.Candidate candidate : missing) {
+                    if (!matchesCategory(candidate.name)) continue;
                     items.add(new Row(candidate.name, candidate.label, "pkg install " + candidate.name));
                 }
             }
             notifyDataSetChanged();
+            if (emptyState != null) {
+                emptyState.setText(items.isEmpty()
+                    ? (mode == 1 ? "No matching installed packages"
+                        : query.isEmpty() ? "No packages in this category" : "No packages match “" + query + "”")
+                    : "");
+            }
             if (statusLine != null) {
                 long totalKb = InstalledPackages.totalSizeKb(installed);
-                String size = totalKb >= 1024 * 1024
+                String size = totalKb == 0 ? "0 MB" : totalKb >= 1024 * 1024
                     ? (totalKb / (1024 * 1024)) + " GB"
                     : Math.max(1, totalKb / 1024) + " MB";
-                statusLine.setText(installed.size() + " installed  ·  " + size + "  ·  "
-                    + (mode == 1 ? "remove" : mode == 2 ? "install" : "browse")
+                String installedSummary = installed.size() + " installed  ·  " + size;
+                String viewSummary = mode == 1 ? "Installed packages" : mode == 2
+                    ? "Discover · curated install picks" : "Browse installed + discover picks";
+                statusLine.setText((loadPending ? "Loading installed list  ·  " : "")
+                    + (loadError.isEmpty() ? "" : "Installed list unavailable  ·  ")
+                    + installedSummary + "  ·  " + viewSummary
                     + (query.isEmpty() ? "" : "  ·  " + items.size() + " shown"));
             }
+        }
+
+        private boolean matchesCategory(String packageName) {
+            return categoryFilter.isEmpty()
+                || categoryFilter.equals(PackageManagerCatalog.categoryForPackage(packageName));
         }
 
         @Override
@@ -329,7 +421,7 @@ public final class PackageManagerDialog {
             LinearLayout line = new LinearLayout(context);
             line.setOrientation(LinearLayout.VERTICAL);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            int rowPad = NeoTokens.dp(context.getResources(), 12 * scheme.design.densityScale);
+            int rowPad = NeoTokens.dp(context.getResources(), 8 * scheme.design.densityScale);
             line.setPadding(pad, rowPad, pad, rowPad);
             line.setMinimumHeight(NeoTokens.dp(context.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
             line.setBackground(NeoSurfaceFactory.control(context, scheme, false));
@@ -337,7 +429,7 @@ public final class PackageManagerDialog {
             TextView title = new TextView(context);
             title.setText(row.title);
             title.setTextColor(text);
-            title.setTextSize(17);
+            title.setTextSize(15);
             title.setTypeface(scheme.design.monospace
                 ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT,
                 android.graphics.Typeface.BOLD);
@@ -349,11 +441,21 @@ public final class PackageManagerDialog {
                 TextView sub = new TextView(context);
                 sub.setText(row.subtitle);
                 sub.setTextColor(muted);
-                sub.setTextSize(12);
+                sub.setTextSize(11);
                 sub.setSingleLine(true);
                 sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 line.addView(sub);
             }
+            TextView action = new TextView(context);
+            boolean available = row.command.startsWith("pkg install ");
+            action.setText(available ? "AVAILABLE  ·  TAP TO PREPARE INSTALL"
+                : row.command.startsWith("pkg uninstall ")
+                    ? "INSTALLED  ·  TAP TO PREPARE REMOVE" : "PROTECTED PACKAGE  ·  VIEW DETAILS");
+            action.setTextColor(available ? scheme.accent : muted);
+            action.setTextSize(9);
+            action.setLetterSpacing(0.02f);
+            action.setPadding(0, NeoTokens.dp(context.getResources(), 2), 0, 0);
+            line.addView(action);
             // Spell out the consequence, so a screen reader does not announce a bare package name
             // with no hint that tapping it puts a command on the prompt.
             line.setContentDescription(row.title + ", " + row.subtitle

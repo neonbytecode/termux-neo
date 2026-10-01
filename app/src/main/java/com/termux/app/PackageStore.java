@@ -66,10 +66,6 @@ public final class PackageStore {
                 MAIN.post(() -> callback.onFailed(String.valueOf(e.getMessage())));
                 return;
             }
-            if (entries.isEmpty()) {
-                MAIN.post(() -> callback.onFailed("No installed packages were found"));
-                return;
-            }
             lastLoaded = entries;
             MAIN.post(() -> callback.onLoaded(entries));
         });

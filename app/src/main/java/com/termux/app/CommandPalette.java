@@ -79,7 +79,7 @@ public final class CommandPalette {
         }
 
         static Command category(String key, String title) {
-            return new Command("category:" + key, "▸ " + title, "tap to expand", false, false,
+            return new Command("category:" + key, "▸ " + title, "OPEN", false, false,
                 () -> {}, key, true);
         }
     }
@@ -178,21 +178,26 @@ public final class CommandPalette {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                int rowPadding = NeoTokens.dp(activity.getResources(), 13 * scheme.design.densityScale);
-                row.setPadding(pad, rowPadding, pad, rowPadding);
-                row.setMinimumHeight(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
                 Command command = getItem(position);
+                // Category headings stay visually compact so the launcher can show more sections
+                // at once; the row still preserves a full touch target for reliable tapping.
+                int rowPadding = NeoTokens.dp(activity.getResources(),
+                    (command.category ? 2 : 13) * scheme.design.densityScale);
+                row.setPadding(pad, rowPadding, pad, rowPadding);
+                row.setMinimumHeight(NeoTokens.dp(activity.getResources(),
+                    command.category ? 40 : NeoTokens.MIN_TOUCH_TARGET_DP));
                 row.setContentDescription(command == null ? "" : command.title + ", " + command.hint);
                 boolean isSelected = position == selected[0];
                 if (isSelected) row.setBackground(NeoSurfaceFactory.control(activity, scheme, true));
 
                 TextView title = new TextView(activity);
                 title.setText(command.title);
-                title.setTextColor(isSelected ? accent : text);
-                title.setTextSize(18);
+                title.setTextColor(isSelected ? accent : command.category ? scheme.accent2 : text);
+                title.setTextSize(command.category ? 9 : 18);
                 title.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT,
                     command.category || isSelected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-                title.setLetterSpacing(scheme.design.letterSpacing);
+                title.setLetterSpacing(command.category ? 0.04f : scheme.design.letterSpacing);
+                title.setAllCaps(command.category);
                 title.setSingleLine(true);
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -201,9 +206,10 @@ public final class CommandPalette {
                     TextView hint = new TextView(activity);
                     hint.setText(command.hint);
                     hint.setTextColor(accent);
-                    hint.setTextSize(12);
+                    hint.setTextSize(command.category ? 7 : 12);
                     hint.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
-                    int h = Math.round(8 * density), v = Math.round(3 * density);
+                    int h = Math.round((command.category ? 5 : 8) * density);
+                    int v = Math.round((command.category ? 2 : 3) * density);
                     hint.setPadding(h, v, h, v);
                     hint.setBackground(NeoSurfaceFactory.control(activity, scheme, false));
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

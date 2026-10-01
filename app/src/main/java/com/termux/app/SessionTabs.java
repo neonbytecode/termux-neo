@@ -118,7 +118,7 @@ public final class SessionTabs {
             if (selected) selectedTab = tab;
         }
 
-        TextView add = newTab(activity, "+", accent, false, scheme, density);
+        TextView add = newTab(activity, "+", scheme.accent2, false, scheme, density);
         add.setContentDescription(activity.getString(R.string.action_new_session_tab));
         add.setOnClickListener(v -> client.addNewSession(false, null));
         tabs.addView(add);
@@ -167,12 +167,12 @@ public final class SessionTabs {
         if (status == null) return;
         status.setVisibility(NeoPreferences.hudEnabled(activity) ? View.VISIBLE : View.GONE);
         NeoDesignScheme scheme = activity.getChromeScheme();
-        status.setTextColor(scheme.accent);
+        status.setTextColor(scheme.accent2);
         status.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
 
         TextView palette = activity.findViewById(R.id.session_palette_button);
         if (palette != null) {
-            palette.setTextColor(scheme.accent);
+            palette.setTextColor(scheme.accent2);
             palette.setBackground(NeoSurfaceFactory.interactive(activity, scheme, false));
             palette.setOnClickListener(v -> CommandPalette.show(activity));
         }

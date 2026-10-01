@@ -97,15 +97,17 @@ public final class NeoDesignScheme {
             }
             case NEO:
             default:
-                int neoBg = light ? 0xfffafafc : 0xff08080d;
-                int neoText = light ? 0xff24233a : 0xfff2f0dc;
-                int neoAccent = light ? 0xff695800 : 0xfffcee0a;
-                int neoAccent2 = light ? 0xff006f78 : 0xff00f0ff;
-                int neoSurface = blend(neoBg, neoText, 0.07f);
-                int neoRaised = blend(neoBg, neoText, 0.14f);
+                // The Cyberpunk Neon design is intentionally a fixed dark control-room palette;
+                // other selectable designs remain available for users who prefer light surfaces.
+                int neoBg = 0xff07090d;
+                int neoText = 0xfff2f4f7;
+                int neoAccent = 0xfffcee0a;
+                int neoAccent2 = 0xff00eaff;
+                int neoSurface = 0xff0d1118;
+                int neoRaised = 0xff151b24;
                 return new NeoDesignScheme(design, neoBg, neoSurface, neoRaised, neoText,
-                    blend(neoText, neoBg, 0.35f), neoAccent, neoAccent2,
-                    light ? 0xffb02030 : 0xffff3355, alpha(neoAccent, 0x99), alpha(neoAccent, 0x2e));
+                    0xffaab4c0, neoAccent, neoAccent2, 0xffff4268,
+                    alpha(neoAccent, 0xc0), alpha(neoAccent, 0x30));
         }
     }
 

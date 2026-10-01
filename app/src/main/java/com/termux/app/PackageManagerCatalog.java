@@ -13,13 +13,67 @@ public final class PackageManagerCatalog {
     /** Stable entries used by launcher commands and install suggestions. */
     public static final class PackageTool {
         public final String label;
+        public final String category;
         public final String packageNames;
         public final List<String> commands;
 
         private PackageTool(String label, String packageNames, String... commands) {
             this.label = label;
+            this.category = categoryFor(label, packageNames);
             this.packageNames = packageNames;
             this.commands = Collections.unmodifiableList(Arrays.asList(commands));
+        }
+    }
+
+    private static String categoryFor(String label, String packageName) {
+        int separator = label.indexOf(" · ");
+        if (separator > 0) {
+            String group = label.substring(0, separator);
+            if ("Build".equals(group) || "Language".equals(group)) return "Developer";
+            if ("Docs".equals(group)) return "Documentation";
+            if ("Archive".equals(group)) return "Files & Archives";
+            if ("Database".equals(group) || "Server".equals(group)) return "Servers & Data";
+            if ("Backup".equals(group)) return "Backup & Sync";
+            if ("Editor".equals(group)) return "Editors";
+            if ("System".equals(group)) return "System";
+            return group;
+        }
+        switch (packageName) {
+            case "jq": case "sd": case "less": case "nano": case "ripgrep": case "fd":
+            case "tree": case "unzip": case "p7zip": case "file": case "bc":
+                return "Essentials";
+            case "python": case "git": case "nodejs": case "clang": case "rust": case "golang":
+            case "ruby": case "php": case "make": case "cmake": case "ninja": case "pkg-config":
+            case "binutils": case "gdb": case "lldb": case "autoconf": case "automake":
+            case "libtool": case "m4": case "patch": case "bison": case "flex": case "gettext":
+            case "perl": case "deno": case "zig":
+                return "Developer";
+            case "openssh": case "rsync": case "netcat-openbsd": case "curl": case "wget":
+            case "nmap": case "inetutils": case "net-tools": case "iproute2":
+                return "Network";
+            case "tmux": case "zsh": case "fish": case "starship": case "zoxide": case "fzf":
+            case "eza": case "bat":
+                return "Shell";
+            case "procps": case "htop": case "cronie": case "fastfetch": case "ncdu":
+                return "System";
+            case "gnupg": case "openssl-tool": case "age":
+                return "Security";
+            case "mariadb": case "postgresql": case "redis": case "nginx": case "apache2":
+                return "Servers & Data";
+            case "imagemagick": case "ffmpeg":
+                return "Media";
+            case "micro": case "vim": case "emacs":
+                return "Editors";
+            case "rclone": case "restic":
+                return "Backup & Sync";
+            case "asciidoc": case "asciidoctor":
+                return "Documentation";
+            case "termux-api":
+                return "Android Integration";
+            case "proot-distro":
+                return "Linux Environments";
+            default:
+                return "System";
         }
     }
 
@@ -58,16 +112,102 @@ public final class PackageManagerCatalog {
         new PackageTool("FFmpeg", "ffmpeg", "ffmpeg", "ffprobe"),
         new PackageTool("Archive tools (unzip)", "unzip", "unzip"),
         new PackageTool("Archive tools (p7zip)", "p7zip", "7z"),
+        // Additional curated Termux-main packages. Keep these package names in sync with the
+        // upstream package recipes; candidates are hidden automatically when already installed.
+        new PackageTool("Build · Make", "make", "make"),
+        new PackageTool("Build · CMake", "cmake", "cmake"),
+        new PackageTool("Build · Ninja", "ninja", "ninja"),
+        new PackageTool("Build · pkg-config", "pkg-config", "pkg-config"),
+        new PackageTool("Build · Binutils", "binutils", "as", "gar", "gobjdump", "greadelf",
+            "gnm", "gaddr2line", "gprof"),
+        new PackageTool("Build · GDB", "gdb", "gdb"),
+        new PackageTool("Build · LLDB", "lldb", "lldb"),
+        new PackageTool("Build · Autoconf", "autoconf", "autoconf"),
+        new PackageTool("Build · Automake", "automake", "automake"),
+        new PackageTool("Build · Libtool", "libtool", "libtoolize"),
+        new PackageTool("Build · M4", "m4", "m4"),
+        new PackageTool("Build · Patch", "patch", "patch"),
+        new PackageTool("System · File identification", "file", "file"),
+        new PackageTool("Security · GnuPG", "gnupg", "gpg"),
+        new PackageTool("Security · OpenSSL tools", "openssl-tool", "openssl"),
+        new PackageTool("Database · MariaDB", "mariadb", "mariadb", "mariadb-admin"),
+        new PackageTool("Database · PostgreSQL", "postgresql", "psql", "postgres"),
+        new PackageTool("Database · Redis", "redis", "redis-server", "redis-cli"),
+        new PackageTool("Server · Nginx", "nginx", "nginx"),
+        new PackageTool("Server · Apache HTTPD", "apache2", "httpd"),
+        new PackageTool("Shell · Zsh", "zsh", "zsh"),
+        new PackageTool("Shell · Fish", "fish", "fish"),
+        new PackageTool("Editor · Micro", "micro", "micro"),
+        new PackageTool("Editor · Vim", "vim", "vim"),
+        new PackageTool("Editor · Emacs", "emacs", "emacs"),
+        new PackageTool("Shell · Starship prompt", "starship", "starship"),
+        new PackageTool("Shell · Zoxide navigation", "zoxide", "zoxide"),
+        new PackageTool("Shell · Fuzzy finder", "fzf", "fzf"),
+        new PackageTool("Shell · Eza listing", "eza", "eza"),
+        new PackageTool("Shell · Bat pager", "bat", "bat"),
+        new PackageTool("System · Fastfetch", "fastfetch", "fastfetch"),
+        new PackageTool("System · Disk usage browser", "ncdu", "ncdu"),
+        new PackageTool("Network · Nmap", "nmap", "nmap", "ncat"),
+        new PackageTool("Network · Inetutils", "inetutils", "ftp", "telnet", "ping"),
+        new PackageTool("Network · Net-tools", "net-tools", "ifconfig", "netstat"),
+        new PackageTool("Network · IP route tools", "iproute2", "ip"),
+        new PackageTool("Network · Rclone", "rclone", "rclone"),
+        new PackageTool("Backup · Restic", "restic", "restic"),
+        new PackageTool("Security · Age encryption", "age", "age", "age-keygen"),
+        new PackageTool("Language · Perl", "perl", "perl"),
+        new PackageTool("Language · Deno", "deno", "deno"),
+        new PackageTool("Language · Zig", "zig", "zig"),
+        new PackageTool("Docs · AsciiDoc", "asciidoc", "asciidoc"),
+        new PackageTool("Docs · Asciidoctor", "asciidoctor", "asciidoctor"),
+        new PackageTool("System · Basic calculator", "bc", "bc"),
+        new PackageTool("Build · Bison", "bison", "bison"),
+        new PackageTool("Archive · BSD tar", "bsdtar", "bsdtar"),
+        new PackageTool("Editor · ed", "ed", "ed"),
+        new PackageTool("Build · Flex lexer", "flex", "flex"),
+        new PackageTool("Build · Gettext", "gettext", "msgfmt", "msgmerge"),
         new PackageTool("Rooted chroot-distro prerequisites", "python", "chroot-distro")
     ));
 
     private PackageManagerCatalog() {}
 
     public static List<PackageTool> tools() {
-        return TOOLS;
+        List<PackageTool> ordered = new ArrayList<>(TOOLS);
+        List<String> categoryOrder = Arrays.asList("Essentials", "Developer", "Shell", "Network", "System",
+            "Security", "Editors", "Android Integration", "Linux Environments", "Servers & Data",
+            "Media", "Backup & Sync", "Files & Archives", "Documentation", "Other");
+        Collections.sort(ordered, (left, right) -> Integer.compare(
+            categoryOrder.indexOf(left.category), categoryOrder.indexOf(right.category)));
+        return Collections.unmodifiableList(ordered);
     }
 
-    /** Return the Termux package used by a launcher binary, or {@code null} when it is not cataloged. */
+    /** Category order puts broadly useful packages before specialist stacks. */
+    public static List<String> categories() {
+        List<String> categories = new ArrayList<>();
+        String[] preferred = {"Essentials", "Developer", "Shell", "Network", "System", "Security",
+            "Editors", "Android Integration", "Linux Environments", "Servers & Data", "Media",
+            "Backup & Sync", "Files & Archives", "Documentation", "Other"};
+        for (String category : preferred) {
+            if ("Other".equals(category)) {
+                categories.add(category);
+                continue;
+            }
+            for (PackageTool tool : TOOLS) {
+                if (category.equals(tool.category)) {
+                    categories.add(category);
+                    break;
+                }
+            }
+        }
+        return Collections.unmodifiableList(categories);
+    }
+
+    public static String categoryForPackage(String packageName) {
+        for (PackageTool tool : TOOLS) {
+            if (tool.packageNames.equals(packageName)) return tool.category;
+        }
+        return "Other";
+    }
+
     /**
      * Names people actually type that no package installs under that spelling, mapped to the
      * package that provides the real thing. Termux ships binutils with a g prefix to avoid
@@ -115,7 +255,7 @@ public final class PackageManagerCatalog {
         items.add(new ShellAction("Packages: Find package owning a file…", "pkg which ", false));
         items.add(new ShellAction("Packages: Clean downloaded package cache", "apt clean", false));
         items.add(new ShellAction("Packages: Install several packages…", "pkg install ", false));
-        for (PackageTool tool : TOOLS) {
+        for (PackageTool tool : tools()) {
             String title = "Install support: " + tool.label + " (" + tool.packageNames + ")";
             String command = "pkg install " + tool.packageNames;
             if ("Rooted chroot-distro prerequisites".equals(tool.label))

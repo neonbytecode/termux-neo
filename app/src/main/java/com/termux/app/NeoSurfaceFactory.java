@@ -47,9 +47,12 @@ public final class NeoSurfaceFactory {
         int border = selected ? scheme.accent : scheme.border;
         switch (scheme.design.shape) {
             case CHAMFERED:
-                float glow = selected && NeoEffects.glow(context, scheme.design) ? NeoTokens.TAB_GLOW_RADIUS_DP * density : 0f;
-                float scanlines = selected && NeoEffects.scanlines(context, scheme.design) ? NeoTokens.TAB_SCANLINE_PERIOD_DP * density : 0f;
-                return new ChamferDrawable(fill, border, density,
+                float glow = selected && NeoEffects.glow(context, scheme.design)
+                    ? (control ? NeoTokens.TAB_GLOW_RADIUS_DP : NeoTokens.TAB_GLOW_RADIUS_DP * 1.5f) * density : 0f;
+                float scanlines = selected && NeoEffects.scanlines(context, scheme.design)
+                    ? NeoTokens.TAB_SCANLINE_PERIOD_DP * density : 0f;
+                float stroke = (selected ? 1.4f : 1f) * density;
+                return new ChamferDrawable(fill, border, stroke,
                     (control ? NeoTokens.TAB_CHAMFER_DP : NeoTokens.PALETTE_CHAMFER_DP) * density, glow, scanlines);
             case GLASS:
                 return gradient(scheme.design.cornerDp * density,
