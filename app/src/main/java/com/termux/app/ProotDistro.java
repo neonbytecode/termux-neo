@@ -27,9 +27,11 @@ public final class ProotDistro {
         List<ShellAction> items = new ArrayList<>();
         if (!installed) {
             items.add(new ShellAction("Proot-Distro: Install tool (no root needed)", "pkg install -y proot-distro", false));
+            items.add(new ShellAction("Proot-Distro: Preflight available storage", "df -h \"$PREFIX\"", true));
             return items;
         }
 
+   items.add(new ShellAction("Proot-Distro: Preflight available storage", "df -h \"$PREFIX\"", true));
    items.add(new ShellAction("Proot-Distro: List installed distros", BINARY + " list", true));
    items.add(new ShellAction("Proot-Distro: List cached images", BINARY + " list --image", true));
    items.add(new ShellAction("Proot-Distro: Help", BINARY + " help", true));

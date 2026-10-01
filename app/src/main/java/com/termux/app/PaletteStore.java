@@ -25,22 +25,27 @@ final class PaletteStore {
         Map<String, PaletteSearch.Usage> usage = new HashMap<>();
         for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
             if (!entry.getKey().startsWith(PREFIX) || !(entry.getValue() instanceof String)) continue;
-            String[] parts = ((String) entry.getValue()).split(",");
-            if (parts.length != 2) continue;
-            try {
-                usage.put(entry.getKey().substring(PREFIX.length()),
-                    new PaletteSearch.Usage(Integer.parseInt(parts[0]), Long.parseLong(parts[1])));
-            } catch (NumberFormatException ignored) {
-                // Corrupt entry: skip it.
-            }
+            PaletteSearch.Usage parsed = parse((String) entry.getValue());
+            if (parsed != null) usage.put(entry.getKey().substring(PREFIX.length()), parsed);
         }
         return usage;
     }
 
     void record(String id) {
         if (!NeoPreferences.paletteHistoryEnabled(context)) return;
-        PaletteSearch.Usage previous = load().get(id);
+        PaletteSearch.Usage previous = parse(prefs.getString(PREFIX + id, null));
         int count = previous == null ? 1 : previous.count + 1;
         prefs.edit().putString(PREFIX + id, count + "," + System.currentTimeMillis()).apply();
+    }
+
+    private static PaletteSearch.Usage parse(String value) {
+        if (value == null) return null;
+        String[] parts = value.split(",");
+        if (parts.length != 2) return null;
+        try {
+            return new PaletteSearch.Usage(Integer.parseInt(parts[0]), Long.parseLong(parts[1]));
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 }

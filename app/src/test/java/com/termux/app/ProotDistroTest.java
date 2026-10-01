@@ -19,11 +19,13 @@ public class ProotDistroTest {
     }
 
     @Test
-    public void notInstalledOffersOnlyToInstallTheTool() {
+    public void notInstalledOffersInstallAndStoragePreflight() {
         List<ShellAction> items = ProotDistro.items(false, Collections.<String>emptySet());
-        assertEquals(1, items.size());
+        assertEquals(2, items.size());
         assertEquals("pkg install -y proot-distro", items.get(0).command);
         assertFalse(items.get(0).enter);
+        assertEquals("df -h \"$PREFIX\"", items.get(1).command);
+        assertTrue(items.get(1).enter);
     }
 
     @Test
@@ -70,6 +72,7 @@ public class ProotDistroTest {
         assertTrue(find(items, "Proot-Distro: Show running sessions").enter);
         assertTrue(find(items, "Proot-Distro: List cached images").enter);
         assertTrue(find(items, "Proot-Distro: Help").enter);
+        assertTrue(find(items, "Proot-Distro: Preflight available storage").enter);
     }
 
     @Test

@@ -890,10 +890,11 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     public int getChromeAccent() { return mChromeController.accent(); }
     public int getChromeSurface() { return mChromeController.surface(); }
     public int getChromeError() { return mChromeController.error(); }
+    public NeoDesignScheme getChromeScheme() { return mChromeController.scheme(); }
 
     /**
-     * Color the drawer, extra keys bar, system bars and session list from the chosen terminal theme
-     * so the whole app matches it. With "Auto" the light/dark app palette from resources is used.
+     * Apply the chosen app UI design to the drawer, extra keys, system bars, sessions, and controls.
+     * Terminal ANSI palettes remain independent and only affect terminal content.
      */
     public void applyChromeColors() {
         mChromeController.apply();

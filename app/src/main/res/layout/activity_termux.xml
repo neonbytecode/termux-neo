@@ -97,8 +97,8 @@
                     android:orientation="horizontal">
                     <ImageButton
                         android:id="@+id/settings_button"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="@dimen/neo_min_touch_target"
+                        android:layout_height="@dimen/neo_min_touch_target"
                         android:src="@drawable/ic_settings"
                         android:background="@null"
                         android:contentDescription="@string/action_open_settings"

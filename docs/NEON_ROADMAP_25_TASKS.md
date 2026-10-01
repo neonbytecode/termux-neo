@@ -1,4 +1,4 @@
-# Neon Premium Termux: 25-Task Roadmap
+# Neon Premium Termux: 30-Task Roadmap
 
 ## Summary and decisions
 
@@ -346,6 +346,78 @@ Build Termux Neo as a premium, UI-first Android terminal while preserving upstre
 8. Create issue templates.
 9. Measure stars, forks, installs, and qualitative feedback.
 10. Use feedback to select the next cycle.
+
+## Phase 6: Integrated power workflows
+
+### 26. Live shell-event pipeline
+
+1. Decode local OSC 7 working directories safely.
+2. Route OSC 133 events to the owning session.
+3. Keep one immutable HUD state per session.
+4. Ignore malformed and remote-host payloads.
+5. Avoid terminal-render-thread blocking.
+6. Expose command-running and exit status to tabs.
+7. Expire detached-session state.
+8. Support integration disable/removal instantly.
+9. Add parser and reducer fuzz cases.
+10. Verify bash, zsh, and fish end to end.
+
+### 27. Named workspace library
+
+1. Preserve the latest-workspace shortcut.
+2. Store up to 20 named snapshots locally.
+3. Sort names predictably.
+4. Add create and replace flows.
+5. Add rename, duplicate, and delete flows.
+6. Restore only after confirmation.
+7. Add working directories and typed startup commands.
+8. Add import/export with version validation.
+9. Handle corruption per snapshot.
+10. Test process death and upgrade migration.
+
+### 28. Native snippet editor
+
+1. Round-trip the existing snippets format.
+2. Reject ambiguous names and multiline records.
+3. Add atomic file replacement.
+4. Add create and edit dialogs.
+5. Add duplicate and delete actions.
+6. Add categories and tags compatibly.
+7. Preview variable expansion without executing.
+8. Add import/export conflict handling.
+9. Preserve manual comments where possible.
+10. Test interrupted writes and malformed files.
+
+### 29. Guided distro workflows
+
+1. Add storage/tool/root preflight checks.
+2. Separate no-root proot from root-only chroot.
+3. Show architecture and image compatibility.
+4. Preview every generated command.
+5. Keep state-changing commands typed-only.
+6. Add progress guidance without parsing fragile output.
+7. Detect installed and running containers.
+8. Add backup/restore destination validation.
+9. Explain recovery for partial installs.
+10. Test missing tools, storage, network, and root.
+
+### 30. Beta quality dashboard
+
+1. Track the release checklist in Git.
+2. Record performance baselines by device.
+3. Record security-audit findings and follow-ups.
+4. Surface CI, emulator, and screenshot status.
+5. Track upstream divergence and conflict hotspots.
+6. Link known limitations to issues.
+7. Verify source and APK reproducibility.
+8. Publish checksums and migration notes.
+9. Triage feedback without telemetry.
+10. Promote only the exact tested commit.
+
+## Implementation checkpoint: 2026-10-01
+
+- Tasks 21–25 now have bounded launcher/search paths, audit documentation, CI script validation, a read-only upstream audit, performance targets, and a beta checklist.
+- Tasks 26–30 have started with secure OSC 7 decoding, named workspace storage, snippet serialization, and release-quality documentation. Full emulator/device profiling and the remaining interactive managers stay gated on device validation.
 
 ## Acceptance gates
 

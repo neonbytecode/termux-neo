@@ -9,7 +9,7 @@ import org.junit.Test;
 public class SessionHudStateTest {
     @Test public void reducesShellEventsIntoHudState() {
         SessionHudState state = SessionHudState.empty().reduce("7;file://localhost/data/data/com.termux/files/home");
-        assertEquals("file://localhost/data/data/com.termux/files/home", state.workingDirectory);
+        assertEquals("/data/data/com.termux/files/home", state.workingDirectory);
         state = state.reduce("133;B");
         assertTrue(state.commandRunning);
         state = state.reduce("133;D;7");

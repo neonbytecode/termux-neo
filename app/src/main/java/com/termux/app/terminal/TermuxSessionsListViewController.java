@@ -1,7 +1,6 @@
 package com.termux.app.terminal;
 
 import android.annotation.SuppressLint;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.text.SpannableString;
@@ -16,13 +15,11 @@ import android.widget.ArrayAdapter;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 
 import com.termux.R;
 import com.termux.app.TermuxActivity;
+import com.termux.app.NeoSurfaceFactory;
 import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession;
-import com.termux.shared.theme.NightMode;
-import com.termux.shared.theme.ThemeUtils;
 import com.termux.terminal.TerminalSession;
 
 import java.util.List;
@@ -57,7 +54,8 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
             return sessionRowView;
         }
 
-        sessionTitleView.setBackground(buildRowBackground(mActivity.getChromeAccent()));
+        sessionTitleView.setBackground(NeoSurfaceFactory.rowStates(mActivity, mActivity.getChromeScheme()));
+        sessionTitleView.setTypeface(mActivity.getChromeScheme().design.monospace ? Typeface.MONOSPACE : Typeface.DEFAULT);
 
         String name = sessionAtRow.mSessionName;
         String sessionTitle = sessionAtRow.getTitle();
@@ -84,24 +82,6 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         int color = sessionRunning || sessionAtRow.getExitStatus() == 0 ? defaultColor : mActivity.getChromeError();
         sessionTitleView.setTextColor(color);
         return sessionRowView;
-    }
-
-    /** Cut-corner row background: filled accent outline when selected, faint outline otherwise. */
-    private android.graphics.drawable.Drawable buildRowBackground(int accent) {
-        float density = mActivity.getResources().getDisplayMetrics().density;
-        int inset = Math.round(8 * density), vInset = Math.round(3 * density);
-
-        android.graphics.drawable.Drawable selected = new com.termux.app.ChamferDrawable(
-            androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 9 * density, 4 * density, 3 * density);
-        android.graphics.drawable.Drawable idle = new com.termux.app.ChamferDrawable(
-            0, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x33), density, 9 * density);
-
-        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_activated},
-            new android.graphics.drawable.InsetDrawable(selected, inset, vInset, inset, vInset));
-        states.addState(new int[]{},
-            new android.graphics.drawable.InsetDrawable(idle, inset, vInset, inset, vInset));
-        return states;
     }
 
     @Override

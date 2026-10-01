@@ -22,3 +22,5 @@ Use the clean-install smoke workflow to capture and review these states before m
 
 Store approved references in this directory using a stable name such as
 `morphism-glass-expanded-dark-palette.png`.
+
+Run `scripts/visual-matrix.sh --serial emulator-5554` after the clean-install smoke test to capture all six UI designs in light/dark mode at compact, medium, and large window classes. The script is emulator-only, restores display overrides on exit, and writes 108 review images under `build/visual-matrix/` without replacing approved references.

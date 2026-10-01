@@ -3,7 +3,6 @@ package com.termux.app;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -138,9 +137,9 @@ public final class CommandPalette {
         final Set<String> expandedCategories = new HashSet<>();
         refresh(all, shown, "", usage, expandedCategories);
 
-        final int surface = activity.getChromeSurface();
-        final int text = activity.getChromeText();
-        final int accent = activity.getChromeAccent();
+        final NeoDesignScheme scheme = activity.getChromeScheme();
+        final int text = scheme.text;
+        final int accent = scheme.accent;
         final float density = activity.getResources().getDisplayMetrics().density;
         final int pad = NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_PADDING_DP);
         final int[] selected = {0};
@@ -151,20 +150,12 @@ public final class CommandPalette {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad, pad, NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_BOTTOM_PADDING_DP));
-        if (NeoUiDesign.isRounded(activity)) {
-            GradientDrawable glass = new GradientDrawable();
-            glass.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(surface, 0xf0));
-            glass.setCornerRadius(NeoUiDesign.current(activity).cornerDp * 1.5f * density);
-            glass.setStroke(Math.max(1, Math.round(density)), androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x99));
-            root.setBackground(glass);
-        } else {
-            root.setBackground(new ChamferDrawable(surface, accent, NeoTokens.TOOLBAR_ACCENT_LINE_DP * density,
-                NeoTokens.PALETTE_CHAMFER_DP * density, NeoTokens.PALETTE_ROW_CHAMFER_DP * density, 3 * density));
-        }
+        root.setBackground(NeoSurfaceFactory.panel(activity, scheme));
 
         final EditText input = new EditText(activity);
-        input.setHint("> TYPE A COMMAND");
-        input.setTypeface(android.graphics.Typeface.MONOSPACE);
+        input.setHint(scheme.design == NeoUiDesign.NEO ? "> TYPE A COMMAND" : "Search commands");
+        input.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
+        input.setLetterSpacing(scheme.design.letterSpacing);
         input.setSingleLine(true);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         input.setTextColor(text);
@@ -187,21 +178,21 @@ public final class CommandPalette {
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                int rowPadding = NeoTokens.dp(activity.getResources(), 13);
+                int rowPadding = NeoTokens.dp(activity.getResources(), 13 * scheme.design.densityScale);
                 row.setPadding(pad, rowPadding, pad, rowPadding);
                 row.setMinimumHeight(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
                 Command command = getItem(position);
                 row.setContentDescription(command == null ? "" : command.title + ", " + command.hint);
                 boolean isSelected = position == selected[0];
-                if (isSelected) {
-                    row.setBackground(new ChamferDrawable(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_SELECTED_ROW),
-                        accent, density, NeoTokens.PALETTE_ROW_CHAMFER_DP * density));
-                }
+                if (isSelected) row.setBackground(NeoSurfaceFactory.control(activity, scheme, true));
 
                 TextView title = new TextView(activity);
                 title.setText(command.title);
                 title.setTextColor(isSelected ? accent : text);
                 title.setTextSize(18);
+                title.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT,
+                    command.category || isSelected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                title.setLetterSpacing(scheme.design.letterSpacing);
                 title.setSingleLine(true);
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -211,11 +202,10 @@ public final class CommandPalette {
                     hint.setText(command.hint);
                     hint.setTextColor(accent);
                     hint.setTextSize(12);
-                    hint.setTypeface(android.graphics.Typeface.MONOSPACE);
+                    hint.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
                     int h = Math.round(8 * density), v = Math.round(3 * density);
                     hint.setPadding(h, v, h, v);
-                    hint.setBackground(new ChamferDrawable(0, androidx.core.graphics.ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_ACCENT_LINE), density,
-                        NeoTokens.PALETTE_HINT_CHAMFER_DP * density));
+                    hint.setBackground(NeoSurfaceFactory.control(activity, scheme, false));
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                     lp.setMarginStart(Math.round(10 * density));
                     row.addView(hint, lp);
@@ -230,7 +220,7 @@ public final class CommandPalette {
         final TextView footer = new TextView(activity);
         footer.setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, NeoTokens.ALPHA_FOOTER));
         footer.setTextSize(11);
-        footer.setTypeface(android.graphics.Typeface.MONOSPACE);
+        footer.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
         footer.setPadding(pad, Math.round(8 * density), pad, 0);
         root.addView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -285,7 +275,12 @@ public final class CommandPalette {
         Window window = dialog.getWindow();
         if (window != null) {
             android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
-            int width = Math.min(Math.round(metrics.widthPixels * 0.96f), Math.round(MAX_PANEL_WIDTH_DP * density));
+            int widthDp = Math.round(metrics.widthPixels / density);
+            NeoWindowClass.Size size = NeoWindowClass.width(widthDp);
+            float widthFraction = size == NeoWindowClass.Size.COMPACT ? 0.96f
+                : size == NeoWindowClass.Size.MEDIUM ? 0.88f : 0.72f;
+            int maxWidthDp = size == NeoWindowClass.Size.LARGE || size == NeoWindowClass.Size.EXTRA_LARGE ? 840 : MAX_PANEL_WIDTH_DP;
+            int width = Math.min(Math.round(metrics.widthPixels * widthFraction), Math.round(maxWidthDp * density));
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             final int topOffset = NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_TOP_OFFSET_DP);
             final int bottomGap = NeoTokens.dp(activity.getResources(), NeoTokens.PALETTE_BOTTOM_GAP_DP);
@@ -294,6 +289,13 @@ public final class CommandPalette {
             window.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             WindowManager.LayoutParams params = window.getAttributes();
             params.y = topOffset;
+            if (NeoEffects.blur(activity, scheme.design) && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                params.setBlurBehindRadius(NeoTokens.dp(activity.getResources(), 28));
+                params.dimAmount = 0.10f;
+            } else {
+                params.dimAmount = 0.24f;
+            }
             window.setAttributes(params);
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);

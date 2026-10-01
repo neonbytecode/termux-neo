@@ -20,8 +20,10 @@ public final class SessionHudState {
             return new SessionHudState(workingDirectory, lastExitStatus, true);
         if (event == ShellIntegration.Event.COMMAND_END)
             return new SessionHudState(workingDirectory, ShellIntegration.exitStatus(payload), false);
-        if (event == ShellIntegration.Event.WORKING_DIRECTORY)
-            return new SessionHudState(payload.substring(2), lastExitStatus, commandRunning);
+        if (event == ShellIntegration.Event.WORKING_DIRECTORY) {
+            String path = ShellIntegration.workingDirectory(payload);
+            return path == null ? this : new SessionHudState(path, lastExitStatus, commandRunning);
+        }
         return this;
     }
 }

@@ -19,4 +19,13 @@ public class ShellIntegrationTest {
         assertNull(ShellIntegration.exitStatus("133;D;bad"));
         assertNull(ShellIntegration.exitStatus("133;A"));
     }
+
+    @Test public void decodesOnlyLocalOsc7Directories() {
+        assertEquals("/data/data/com.termux/files/home/My Folder",
+            ShellIntegration.workingDirectory("7;file://localhost/data/data/com.termux/files/home/My%20Folder"));
+        assertEquals("/tmp", ShellIntegration.workingDirectory("7;file:///tmp"));
+        assertNull(ShellIntegration.workingDirectory("7;https://example.com/tmp"));
+        assertNull(ShellIntegration.workingDirectory("7;file://remote-host/tmp"));
+        assertNull(ShellIntegration.workingDirectory("7;not a URI"));
+    }
 }

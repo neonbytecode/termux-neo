@@ -7,12 +7,12 @@ import androidx.preference.PreferenceManager;
 
 /** Centralized preferences for optional Neo chrome effects and privacy behavior. */
 public final class NeoPreferences {
-    private static final String GLOW = "glow_enabled";
-    private static final String SCANLINES = "scanlines_enabled";
-    private static final String HUD = "hud_enabled";
-    private static final String TABS = "tabs_enabled";
-    private static final String REDUCE_MOTION = "reduce_motion";
-    private static final String PALETTE_HISTORY = "palette_history_enabled";
+    private static final String GLOW = "neo_glow_enabled";
+    private static final String SCANLINES = "neo_scanlines_enabled";
+    private static final String HUD = "neo_hud_enabled";
+    private static final String TABS = "neo_tabs_enabled";
+    private static final String REDUCE_MOTION = "neo_reduce_motion";
+    private static final String PALETTE_HISTORY = "neo_palette_history_enabled";
 
     private NeoPreferences() {}
 
@@ -33,4 +33,16 @@ public final class NeoPreferences {
     public static void setTabsEnabled(Context context, boolean value) { prefs(context).edit().putBoolean(TABS, value).apply(); }
     public static void setReduceMotion(Context context, boolean value) { prefs(context).edit().putBoolean(REDUCE_MOTION, value).apply(); }
     public static void setPaletteHistoryEnabled(Context context, boolean value) { prefs(context).edit().putBoolean(PALETTE_HISTORY, value).apply(); }
+
+    public static void resetAppearance(Context context) {
+        prefs(context).edit()
+            .putBoolean(GLOW, true)
+            .putBoolean(SCANLINES, true)
+            .putBoolean(HUD, true)
+            .putBoolean(TABS, true)
+            .putBoolean(REDUCE_MOTION, false)
+            .putBoolean(PALETTE_HISTORY, true)
+            .apply();
+        NeoUiDesign.reset(context);
+    }
 }

@@ -32,6 +32,9 @@ jobs:
           java-version: '21'
           cache: gradle
 
+      - name: Validate repository helper scripts
+        run: bash -n scripts/upstream-audit.sh scripts/smoke.sh
+
       - name: Build debug APKs
         run: ./gradlew assembleDebug
 
@@ -84,11 +87,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           # Keycombination (used for the palette and drawer shortcuts) needs API 31+.
-          script: scripts/smoke.sh --no-build --serial emulator-5554
+          script: |
+            scripts/smoke.sh --no-build --serial emulator-5554
+            scripts/visual-matrix.sh --serial emulator-5554 --out build/visual-matrix
 
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: smoke-screenshots
-          path: build/smoke
+          path: |
+            build/smoke
+            build/visual-matrix

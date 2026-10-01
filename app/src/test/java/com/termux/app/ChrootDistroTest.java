@@ -13,11 +13,13 @@ import java.util.Set;
 public class ChrootDistroTest {
 
     @Test
-    public void notInstalledOffersOnlyInstallAndRootCheck() {
+    public void notInstalledOffersInstallRootAndStorageChecks() {
         List<ShellAction> items = ChrootDistro.items(false);
-        assertEquals(2, items.size());
+        assertEquals(3, items.size());
         assertTrue(items.get(0).command.contains("python -m pip install chroot-distro"));
         assertEquals("su -c id", items.get(1).command);
+        assertEquals("df -h \"$PREFIX\"", items.get(2).command);
+        assertTrue(items.get(2).enter);
     }
 
     @Test

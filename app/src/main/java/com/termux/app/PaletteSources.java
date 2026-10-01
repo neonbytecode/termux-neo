@@ -14,7 +14,7 @@ public final class PaletteSources {
         public final String command;
         public final boolean run;
 
-        Snippet(String name, String command, boolean run) {
+        public Snippet(String name, String command, boolean run) {
             this.name = name;
             this.command = command;
             this.run = run;
@@ -68,6 +68,21 @@ public final class PaletteSources {
             if (!name.isEmpty() && !command.isEmpty()) snippets.add(new Snippet(name, command, run));
         }
         return snippets;
+    }
+
+    /** Serialize snippets in the existing line-oriented format, rejecting ambiguous names. */
+    public static String formatSnippets(List<Snippet> snippets) {
+        StringBuilder content = new StringBuilder("# Termux Neo snippets\n");
+        if (snippets == null) return content.toString();
+        for (Snippet snippet : snippets) {
+            if (snippet == null) continue;
+            String name = snippet.name == null ? "" : snippet.name.trim();
+            String command = snippet.command == null ? "" : snippet.command.trim();
+            if (name.isEmpty() || command.isEmpty() || name.indexOf(':') >= 0
+                || name.indexOf('\n') >= 0 || command.indexOf('\n') >= 0) continue;
+            content.append(name).append(snippet.run ? ": " : ":: ").append(command).append('\n');
+        }
+        return content.toString();
     }
 
     /** Newest-first unique commands from a bash history file. */

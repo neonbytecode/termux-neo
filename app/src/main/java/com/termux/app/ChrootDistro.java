@@ -24,10 +24,12 @@ public final class ChrootDistro {
         if (!installed) {
      items.add(new ShellAction("Chroot-Distro: Install tool (needs root)", "pkg install -y python && python -m pip install chroot-distro", false));
             items.add(new ShellAction("Chroot-Distro: Check root access", "su -c id", true));
+            items.add(new ShellAction("Chroot-Distro: Preflight available storage", "df -h \"$PREFIX\"", true));
             return items;
         }
         items.add(new ShellAction("Chroot-Distro: List installed distros", BINARY + " list", true));
         items.add(new ShellAction("Chroot-Distro: Install Ubuntu 24.04", BINARY + " install ubuntu:24.04", false));
+        items.add(new ShellAction("Chroot-Distro: Preflight available storage", "df -h \"$PREFIX\"", true));
         items.add(new ShellAction("Chroot-Distro: List detailed distro status", BINARY + " list -v", true));
         items.add(new ShellAction("Chroot-Distro: Install a distro…", BINARY + " install ", false));
         items.add(new ShellAction("Chroot-Distro: Search images…", BINARY + " search ", false));

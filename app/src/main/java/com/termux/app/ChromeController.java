@@ -2,22 +2,19 @@ package com.termux.app;
 
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageButton;
 
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.termux.R;
 import com.termux.app.terminal.TermuxSessionsListViewController;
-import com.termux.terminal.TerminalColors;
-import com.termux.terminal.TerminalThemes;
 
 /** Owns Termux Neo's non-terminal chrome colours and their application to the activity. */
 public final class ChromeController {
@@ -26,6 +23,7 @@ public final class ChromeController {
     private int accent;
     private int error;
     private int surface;
+    private NeoDesignScheme scheme;
 
     public ChromeController(TermuxActivity activity) { this.activity = activity; }
 
@@ -33,85 +31,71 @@ public final class ChromeController {
     public int accent() { return accent != 0 ? accent : ContextCompat.getColor(activity, R.color.neo_accent); }
     public int surface() { return surface != 0 ? surface : ContextCompat.getColor(activity, R.color.neo_surface); }
     public int error() { return error != 0 ? error : ContextCompat.getColor(activity, R.color.neo_error); }
+    public NeoDesignScheme scheme() {
+        if (scheme == null) {
+            scheme = NeoDesignScheme.resolve(NeoUiDesign.current(activity),
+                ContextCompat.getColor(activity, R.color.neo_bg), ContextCompat.getColor(activity, R.color.neo_text),
+                ContextCompat.getColor(activity, R.color.neo_accent), ContextCompat.getColor(activity, R.color.neo_accent2),
+                ContextCompat.getColor(activity, R.color.neo_error));
+        }
+        return scheme;
+    }
 
-    /** Applies the selected terminal theme to system bars, drawer, toolbar and extra keys. */
+    /** Applies the selected UI design independently from the terminal's ANSI color palette. */
     public void apply() {
         if (activity.getTermuxTerminalSessionClient() == null) return;
-        String themeName = activity.getTermuxTerminalSessionClient().getSavedThemeName();
-        int[] theme = TerminalThemes.colorsFor(themeName);
-        int bg, raised, textColor, accentColor, accent2, errorColor;
-        if (theme == null) {
-            bg = ContextCompat.getColor(activity, R.color.neo_bg);
-            surface = ContextCompat.getColor(activity, R.color.neo_surface);
-            raised = ContextCompat.getColor(activity, R.color.neo_surface_raised);
-            textColor = ContextCompat.getColor(activity, R.color.neo_text);
-            accentColor = ContextCompat.getColor(activity, R.color.neo_accent);
-            accent2 = ContextCompat.getColor(activity, R.color.neo_accent2);
-            errorColor = ContextCompat.getColor(activity, R.color.neo_error);
-            text = accent = error = 0;
-        } else {
-            bg = theme[17];
-            textColor = theme[16];
-            surface = ColorUtils.blendARGB(bg, textColor, 0.07f);
-            raised = ColorUtils.blendARGB(bg, textColor, 0.14f);
-            TerminalThemes.Theme named = TerminalThemes.find(themeName);
-            accentColor = named != null && named.accent != 0 ? named.accent : theme[4];
-            accent2 = named != null && named.accent2 != 0 ? named.accent2 : theme[5];
-            errorColor = theme[1];
-            text = textColor;
-            accent = accentColor;
-            error = errorColor;
-        }
-
-        boolean lightBackground = TerminalColors.getPerceivedBrightnessOfColor(bg) >= 130;
         NeoUiDesign design = NeoUiDesign.current(activity);
-        boolean rounded = design.rounded;
-        int chromeSurface = design == NeoUiDesign.NEO
-            ? surface
-            : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, accentColor, design.surfaceBlend), design.surfaceAlpha);
-        int chromeRaised = design == NeoUiDesign.NEO
-            ? raised
-            : ColorUtils.setAlphaComponent(ColorUtils.blendARGB(bg, textColor, design.surfaceBlend + 0.06f), design.surfaceAlpha);
-        activity.getWindow().setStatusBarColor(bg);
-        activity.getWindow().setNavigationBarColor(bg);
+        scheme = NeoDesignScheme.fromResources(activity, design);
+        text = scheme.text;
+        accent = scheme.accent;
+        error = scheme.error;
+        surface = scheme.surface;
+        boolean lightBackground = NeoDesignScheme.contrast(0xff000000, scheme.background)
+            > NeoDesignScheme.contrast(0xffffffff, scheme.background);
+        activity.getWindow().setStatusBarColor(scheme.background);
+        activity.getWindow().setNavigationBarColor(scheme.background);
         WindowInsetsControllerCompat insets = WindowCompat.getInsetsController(
             activity.getWindow(), activity.getWindow().getDecorView());
         insets.setAppearanceLightStatusBars(lightBackground);
         insets.setAppearanceLightNavigationBars(lightBackground);
 
         View drawer = activity.findViewById(R.id.left_drawer);
-        if (drawer != null) drawer.setBackground(rounded
-            ? glassBackground(chromeSurface, accentColor, design.cornerDp * activity.getResources().getDisplayMetrics().density)
-            : new ColorDrawable(surface));
+        if (drawer != null) {
+            drawer.setBackground(NeoSurfaceFactory.panel(activity, scheme));
+            float density = activity.getResources().getDisplayMetrics().density;
+            int widthDp = Math.round(activity.getResources().getDisplayMetrics().widthPixels / density);
+            NeoWindowClass.Size window = NeoWindowClass.width(widthDp);
+            int drawerDp = window == NeoWindowClass.Size.COMPACT ? Math.min(300, Math.round(widthDp * 0.86f))
+                : window == NeoWindowClass.Size.MEDIUM ? 320 : 360;
+            ViewGroup.LayoutParams params = drawer.getLayoutParams();
+            if (params != null && params.width != NeoTokens.dp(activity.getResources(), drawerDp)) {
+                params.width = NeoTokens.dp(activity.getResources(), drawerDp);
+                drawer.setLayoutParams(params);
+            }
+        }
         View commandFab = activity.findViewById(R.id.command_fab);
         if (commandFab != null) {
-            if (rounded) {
-                GradientDrawable fab = new GradientDrawable();
-                fab.setColor(ColorUtils.setAlphaComponent(accentColor, 0x40));
-                fab.setCornerRadius(28 * activity.getResources().getDisplayMetrics().density);
-                fab.setStroke(NeoTokens.dp(activity.getResources(), 1), ColorUtils.setAlphaComponent(accentColor, 0xaa));
-                commandFab.setBackground(fab);
-            } else {
-                commandFab.setBackground(new ChamferDrawable(ColorUtils.setAlphaComponent(accentColor, 0x26), accentColor,
-                    NeoTokens.dp(activity.getResources(), 1), 10 * activity.getResources().getDisplayMetrics().density));
-            }
+            commandFab.setBackground(NeoSurfaceFactory.interactive(activity, scheme, true));
             if (commandFab instanceof android.widget.TextView) {
-                ((android.widget.TextView) commandFab).setTextColor(accentColor);
+                ((android.widget.TextView) commandFab).setTextColor(scheme.accent);
             }
+            commandFab.setElevation(NeoEffects.reduced(activity) ? 0f : NeoTokens.dp(activity.getResources(), design.glass ? 8 : 4));
             commandFab.setOnClickListener(v -> CommandPalette.show(activity));
         }
         ImageButton settings = activity.findViewById(R.id.settings_button);
-        if (settings != null) settings.setColorFilter(accentColor);
+        if (settings != null) settings.setColorFilter(scheme.accent);
         for (int id : new int[]{R.id.toggle_keyboard_button, R.id.new_session_button}) {
             Button button = activity.findViewById(id);
-            if (button != null) button.setTextColor(accentColor);
+            if (button != null) {
+                button.setTextColor(scheme.accent);
+                button.setBackground(NeoSurfaceFactory.interactive(activity, scheme, false));
+            }
         }
 
         View pager = activity.findViewById(R.id.terminal_toolbar_view_pager);
         if (pager != null) {
             LayerDrawable toolbar = new LayerDrawable(new Drawable[]{
-                rounded ? glassBackground(chromeSurface, accentColor, design.cornerDp * activity.getResources().getDisplayMetrics().density)
-                    : new ColorDrawable(surface), new ColorDrawable(accentColor)});
+                NeoSurfaceFactory.panel(activity, scheme), new ColorDrawable(scheme.accent)});
             if (android.os.Build.VERSION.SDK_INT >= 23) {
                 toolbar.setLayerGravity(1, Gravity.TOP);
                 toolbar.setLayerHeight(1, NeoTokens.dp(activity.getResources(), NeoTokens.TOOLBAR_ACCENT_LINE_DP));
@@ -120,7 +104,7 @@ public final class ChromeController {
         }
 
         if (activity.getExtraKeysView() != null) {
-            activity.getExtraKeysView().setButtonColors(textColor, accent2, chromeSurface, chromeRaised);
+            activity.getExtraKeysView().setButtonColors(scheme.text, scheme.accent2, scheme.surface, scheme.raised);
             if (activity.getTermuxTerminalExtraKeys() != null
                 && activity.getTermuxTerminalExtraKeys().getExtraKeysInfo() != null) {
                 activity.getExtraKeysView().reload(activity.getTermuxTerminalExtraKeys().getExtraKeysInfo(),
@@ -132,12 +116,4 @@ public final class ChromeController {
         SessionTabs.update(activity);
     }
 
-    private Drawable glassBackground(int fill, int accentColor, float radius) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(fill);
-        drawable.setCornerRadius(radius);
-        drawable.setStroke(NeoTokens.dp(activity.getResources(), 1),
-            ColorUtils.setAlphaComponent(accentColor, 0x66));
-        return drawable;
-    }
 }

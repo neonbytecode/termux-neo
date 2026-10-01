@@ -3,12 +3,9 @@ package com.termux.app;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.graphics.drawable.GradientDrawable;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
-import androidx.core.graphics.ColorUtils;
 
 import com.termux.R;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
@@ -82,19 +79,12 @@ public final class SessionTabs {
         final TermuxTerminalSessionActivityClient client = activity.getTermuxTerminalSessionClient();
         if (client == null) return;
         final TerminalSession current = activity.getCurrentSession();
-        final int text = activity.getChromeText();
-        final int accent = activity.getChromeAccent();
+        final NeoDesignScheme scheme = activity.getChromeScheme();
+        final int text = scheme.text;
+        final int accent = scheme.accent;
         final float density = activity.getResources().getDisplayMetrics().density;
-        NeoUiDesign design = NeoUiDesign.current(activity);
-        if (design.rounded) {
-            GradientDrawable glass = new GradientDrawable();
-            glass.setColor(ColorUtils.setAlphaComponent(activity.getChromeSurface(), 0xe8));
-            glass.setCornerRadius(NeoTokens.dp(activity.getResources(), design.cornerDp));
-            glass.setStroke(NeoTokens.dp(activity.getResources(), 1), ColorUtils.setAlphaComponent(accent, 0x55));
-            bar.setBackground(glass);
-        } else {
-            bar.setBackgroundColor(activity.getChromeSurface());
-        }
+        final NeoUiDesign design = scheme.design;
+        bar.setBackground(NeoSurfaceFactory.panel(activity, scheme));
         tabs.removeAllViews();
         View selectedTab = null;
 
@@ -105,7 +95,7 @@ public final class SessionTabs {
             String label = label(session, i);
             // The spoken form carries the ordinal itself, so it gets the bare name.
             String spokenName = name(session);
-            TextView tab = newTab(activity, label, selected ? accent : text, selected, accent, density);
+            TextView tab = newTab(activity, label, selected ? accent : text, selected, scheme, density);
             // TalkBack reads the label, so the ordinal and the running/selected state are appended.
             tab.setContentDescription(activity.getString(
                 selected ? R.string.session_tab_selected : R.string.session_tab_description, i + 1, spokenName));
@@ -119,23 +109,26 @@ public final class SessionTabs {
                 return true;
             });
             tabs.addView(tab);
-            if (NeoPreferences.reduceMotion(activity)) {
+            if (NeoEffects.reduced(activity) || design.motionDurationMs == 0) {
                 tab.setAlpha(1f);
             } else {
                 tab.setAlpha(0f);
-                tab.animate().alpha(1f).setDuration(180L).start();
+                tab.animate().alpha(1f).setDuration(design.motionDurationMs).start();
             }
             if (selected) selectedTab = tab;
         }
 
-        TextView add = newTab(activity, "+", accent, false, accent, density);
+        TextView add = newTab(activity, "+", accent, false, scheme, density);
         add.setContentDescription(activity.getString(R.string.action_new_session_tab));
         add.setOnClickListener(v -> client.addNewSession(false, null));
         tabs.addView(add);
 
         updateStatus(activity);
         final View toReveal = selectedTab;
-        if (toReveal != null) scroll.post(() -> scroll.smoothScrollTo(Math.max(0, toReveal.getLeft() - toReveal.getWidth()), 0));
+        if (toReveal != null) scroll.post(() -> {
+            int x = Math.max(0, toReveal.getLeft() - toReveal.getWidth());
+            if (NeoEffects.reduced(activity)) scroll.scrollTo(x, 0); else scroll.smoothScrollTo(x, 0);
+        });
     }
 
     private static final long STATUS_INTERVAL_MS = 30_000L;
@@ -173,21 +166,14 @@ public final class SessionTabs {
         final TextView status = activity.findViewById(R.id.session_status);
         if (status == null) return;
         status.setVisibility(NeoPreferences.hudEnabled(activity) ? View.VISIBLE : View.GONE);
-        status.setTextColor(activity.getChromeAccent());
+        NeoDesignScheme scheme = activity.getChromeScheme();
+        status.setTextColor(scheme.accent);
+        status.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
 
         TextView palette = activity.findViewById(R.id.session_palette_button);
         if (palette != null) {
-            float density = activity.getResources().getDisplayMetrics().density;
-            palette.setTextColor(activity.getChromeAccent());
-            if (NeoUiDesign.isRounded(activity)) {
-                GradientDrawable glass = new GradientDrawable();
-                glass.setColor(ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x28));
-                glass.setCornerRadius(NeoUiDesign.current(activity).cornerDp * density);
-                glass.setStroke(Math.max(1, Math.round(density)), ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x88));
-                palette.setBackground(glass);
-            } else {
-                palette.setBackground(new ChamferDrawable(0, ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x88), density, 6 * density));
-            }
+            palette.setTextColor(scheme.accent);
+            palette.setBackground(NeoSurfaceFactory.interactive(activity, scheme, false));
             palette.setOnClickListener(v -> CommandPalette.show(activity));
         }
     }
@@ -236,7 +222,8 @@ public final class SessionTabs {
             String.format(java.util.Locale.getDefault(), "%02d:%02d", hour, minute), percent));
     }
 
-    private static TextView newTab(TermuxActivity activity, String label, int color, boolean selected, int accent, float density) {
+    private static TextView newTab(TermuxActivity activity, String label, int color, boolean selected,
+                                   NeoDesignScheme scheme, float density) {
         TextView tab = new TextView(activity);
         tab.setText(label);
         tab.setTextColor(color);
@@ -245,32 +232,23 @@ public final class SessionTabs {
         tab.setTextSize(window == NeoWindowClass.Size.COMPACT ? 12 : 13);
         tab.setSingleLine(true);
         tab.setGravity(Gravity.CENTER);
-        int h = Math.round(12 * density), v = Math.round(6 * density);
+        int h = Math.round(NeoTokens.TAB_HORIZONTAL_PADDING_DP * scheme.design.densityScale * density);
+        int v = Math.round(NeoTokens.TAB_VERTICAL_PADDING_DP * scheme.design.densityScale * density);
         tab.setPadding(h, v, h, v);
         tab.setMinHeight(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
         // Height was already floored, so a short tab like "+" was only 32dp wide. A min width keeps
         // every tab, and the add button, at a reliably hittable size.
         tab.setMinWidth(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
 
-        tab.setAllCaps(true);
-        tab.setLetterSpacing(0.08f);
-        tab.setTypeface(android.graphics.Typeface.MONOSPACE, selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-        if (NeoUiDesign.isRounded(activity)) {
-            GradientDrawable glass = new GradientDrawable();
-            glass.setColor(ColorUtils.setAlphaComponent(accent, selected ? 0x38 : 0x16));
-            glass.setCornerRadius(NeoUiDesign.current(activity).cornerDp * density);
-            glass.setStroke(Math.max(1, Math.round(density)), ColorUtils.setAlphaComponent(accent, selected ? 0xb0 : 0x55));
-            tab.setBackground(glass);
-        } else {
-            float glow = NeoPreferences.glowEnabled(activity) ? NeoTokens.TAB_GLOW_RADIUS_DP * density : 0f;
-            float scanlines = NeoPreferences.scanlinesEnabled(activity) ? NeoTokens.TAB_SCANLINE_PERIOD_DP * density : 0f;
-            tab.setBackground(selected
-                ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, NeoTokens.TAB_CHAMFER_DP * density, glow, scanlines)
-                : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, 0x55), density, 7 * density));
-        }
+        tab.setAllCaps(scheme.design == NeoUiDesign.NEO || scheme.design == NeoUiDesign.MONO_TERMINAL);
+        tab.setLetterSpacing(scheme.design.letterSpacing);
+        tab.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT,
+            selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        tab.setBackground(NeoSurfaceFactory.interactive(activity, scheme, selected));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(Math.round(4 * density), 0, Math.round(4 * density), 0);
+        int margin = Math.round(NeoTokens.TAB_MARGIN_DP * scheme.design.densityScale * density);
+        params.setMargins(margin, 0, margin, 0);
         tab.setLayoutParams(params);
         return tab;
     }

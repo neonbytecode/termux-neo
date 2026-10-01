@@ -724,21 +724,12 @@ public class TermuxTerminalViewClient extends TermuxTerminalViewClientBase {
         content.addView(scroll, new LinearLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        final String[] lines = source.split("\\r?\\n", -1);
+        final com.termux.app.ScrollbackSearch.Index searchIndex = new com.termux.app.ScrollbackSearch.Index(source);
         TextWatcher watcher = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable editable) {
-                String needle = editable.toString().trim().toLowerCase(java.util.Locale.ROOT);
-                StringBuilder filtered = new StringBuilder();
-                int matches = 0;
-                for (String line : lines) {
-                    if (needle.isEmpty() || line.toLowerCase(java.util.Locale.ROOT).contains(needle)) {
-                        filtered.append(line).append('\n');
-                        if (!needle.isEmpty()) matches++;
-                    }
-                }
-                results.setText(needle.isEmpty() ? filtered.toString() : matches + " matches\n\n" + filtered);
+                results.setText(searchIndex.search(editable.toString()).text);
             }
         };
         query.addTextChangedListener(watcher);

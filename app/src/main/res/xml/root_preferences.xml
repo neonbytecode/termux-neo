@@ -45,6 +45,12 @@
             app:defaultValue="true"
             app:title="@string/neo_palette_history_title"
             app:summary="@string/neo_palette_history_summary" />
+
+        <Preference
+            app:key="neo_reset_appearance"
+            app:persistent="false"
+            app:title="@string/neo_reset_appearance_title"
+            app:summary="@string/neo_reset_appearance_summary" />
     </PreferenceCategory>
 
     <Preference

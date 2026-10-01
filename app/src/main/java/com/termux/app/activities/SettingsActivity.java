@@ -27,6 +27,8 @@ import com.termux.shared.activity.media.AppCompatActivityUtils;
 import com.termux.shared.theme.NightMode;
 import com.termux.app.NeoUiDesign;
 import com.termux.app.NeoPreferences;
+import com.termux.app.NeoDesignScheme;
+import com.termux.app.NeoSurfaceFactory;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -46,6 +48,25 @@ public class SettingsActivity extends AppCompatActivity {
 
         AppCompatActivityUtils.setToolbar(this, com.termux.shared.R.id.toolbar);
         AppCompatActivityUtils.setShowBackButtonInActionBar(this, true);
+        applyNeoChrome();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyNeoChrome();
+    }
+
+    private void applyNeoChrome() {
+        NeoDesignScheme scheme = NeoDesignScheme.fromResources(this, NeoUiDesign.current(this));
+        getWindow().setStatusBarColor(scheme.background);
+        getWindow().setNavigationBarColor(scheme.background);
+        getWindow().getDecorView().setBackgroundColor(scheme.background);
+        android.view.View toolbar = findViewById(com.termux.shared.R.id.toolbar);
+        if (toolbar != null) toolbar.setBackground(NeoSurfaceFactory.panel(this, scheme));
+        if (toolbar instanceof androidx.appcompat.widget.Toolbar) {
+            ((androidx.appcompat.widget.Toolbar) toolbar).setTitleTextColor(scheme.text);
+        }
     }
 
     @Override
@@ -77,6 +98,20 @@ public class SettingsActivity extends AppCompatActivity {
                     return true;
                 });
             }
+            updateEffectAvailability();
+
+            Preference reset = findPreference("neo_reset_appearance");
+            if (reset != null) reset.setOnPreferenceClickListener(preference -> {
+                new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.neo_reset_appearance_title)
+                    .setMessage(R.string.neo_reset_appearance_confirm)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                        NeoPreferences.resetAppearance(requireContext());
+                        requireActivity().recreate();
+                    }).show();
+                return true;
+            });
 
             new Thread() {
                 @Override
@@ -105,6 +140,14 @@ public class SettingsActivity extends AppCompatActivity {
             preference.setSummary(NeoUiDesign.current(requireContext()).label);
         }
 
+        private void updateEffectAvailability() {
+            NeoUiDesign design = NeoUiDesign.current(requireContext());
+            Preference glow = findPreference("neo_glow_enabled");
+            Preference scanlines = findPreference("neo_scanlines_enabled");
+            if (glow != null) glow.setEnabled(design.supportsGlow);
+            if (scanlines != null) scanlines.setEnabled(design.supportsScanlines);
+        }
+
         private void showDesignPicker(Preference preference) {
             Context context = requireContext();
             NeoUiDesign selected = NeoUiDesign.current(context);
@@ -117,6 +160,10 @@ public class SettingsActivity extends AppCompatActivity {
                 android.widget.LinearLayout row = new android.widget.LinearLayout(context);
                 row.setGravity(android.view.Gravity.CENTER_VERTICAL);
                 row.setPadding(0, pad / 2, 0, pad / 2);
+                row.setMinimumHeight(Math.round(64 * getResources().getDisplayMetrics().density));
+
+                NeoDesignScheme previewScheme = NeoDesignScheme.fromResources(context, design);
+                row.setBackground(NeoSurfaceFactory.interactive(context, previewScheme, design == selected));
 
                 android.view.View swatch = new android.view.View(context);
                 android.graphics.drawable.GradientDrawable preview = new android.graphics.drawable.GradientDrawable(
@@ -134,10 +181,13 @@ public class SettingsActivity extends AppCompatActivity {
                 android.widget.TextView title = new android.widget.TextView(context);
                 title.setText(design.label + (design == selected ? "  ✓" : ""));
                 title.setTextSize(16);
+                title.setTextColor(previewScheme.text);
+                title.setTypeface(design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT,
+                    android.graphics.Typeface.BOLD);
                 android.widget.TextView description = new android.widget.TextView(context);
                 description.setText(design.description);
                 description.setTextSize(12);
-                description.setAlpha(0.72f);
+                description.setTextColor(previewScheme.mutedText);
                 text.addView(title);
                 text.addView(description);
                 row.addView(text, new android.widget.LinearLayout.LayoutParams(0,
@@ -146,6 +196,8 @@ public class SettingsActivity extends AppCompatActivity {
                 row.setOnClickListener(v -> {
                     NeoUiDesign.set(context, design);
                     updateDesignSummary(preference);
+                    updateEffectAvailability();
+                    ((SettingsActivity) requireActivity()).applyNeoChrome();
                     android.widget.Toast.makeText(context, R.string.neo_ui_design_changed,
                         android.widget.Toast.LENGTH_SHORT).show();
                     ((android.content.DialogInterface) v.getTag()).dismiss();
@@ -153,9 +205,11 @@ public class SettingsActivity extends AppCompatActivity {
                 list.addView(row);
             }
 
+            android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+            scroll.addView(list);
             androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(context)
                 .setTitle(R.string.neo_ui_design_dialog_title)
-                .setView(list)
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
             for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setTag(dialog);
@@ -163,19 +217,8 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         private int[] previewColors(NeoUiDesign design) {
-            switch (design) {
-                case MORPHISM_GLASS:
-                    return new int[]{0xff6f78a8, 0xffd7d9e8, 0xff8b90c7};
-                case AURORA_STUDIO:
-                    return new int[]{0xff152a5f, 0xff5c4db1, 0xff8de8d2};
-                case MONO_TERMINAL:
-                    return new int[]{0xff050505, 0xff242424, 0xffb8ff66};
-                case SOLARIZED_FOCUS:
-                    return new int[]{0xff002b36, 0xff268bd2, 0xfffdf6e3};
-                case NEO:
-                default:
-                    return new int[]{0xff090a12, 0xff3c2c72, 0xfffcee0a};
-            }
+            NeoDesignScheme scheme = NeoDesignScheme.fromResources(requireContext(), design);
+            return new int[]{scheme.background, scheme.surface, scheme.accent};
         }
 
         private void configureTermuxAPIPreference(@NonNull Context context) {

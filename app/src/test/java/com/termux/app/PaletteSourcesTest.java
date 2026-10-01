@@ -37,6 +37,20 @@ public class PaletteSourcesTest {
     }
 
     @Test
+    public void formatsSnippetsWithoutChangingRunSemantics() {
+        List<PaletteSources.Snippet> input = Arrays.asList(
+            new PaletteSources.Snippet("update", "pkg update", true),
+            new PaletteSources.Snippet("ssh home", "ssh host", false),
+            new PaletteSources.Snippet("bad:name", "ignored", true));
+        String formatted = PaletteSources.formatSnippets(input);
+        assertEquals("# Termux Neo snippets\nupdate: pkg update\nssh home:: ssh host\n", formatted);
+        List<PaletteSources.Snippet> roundTrip = PaletteSources.parseSnippets(formatted);
+        assertEquals(2, roundTrip.size());
+        assertTrue(roundTrip.get(0).run);
+        assertFalse(roundTrip.get(1).run);
+    }
+
+    @Test
     public void historyIsNewestFirstAndUnique() {
         List<String> history = PaletteSources.parseHistory("ls\ncd /tmp\ngit status\ncd /tmp\nls -la\n", 10);
         assertEquals(Arrays.asList("ls -la", "cd /tmp", "git status", "ls"), history);
