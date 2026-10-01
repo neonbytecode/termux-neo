@@ -84,6 +84,7 @@
 
     <string name="action_style_terminal">Theme</string>
     <string name="action_command_palette">Command palette</string>
+    <string name="action_command_palette_tooltip">Open command palette; long press for a new session</string>
     <string name="action_choose_theme">Choose terminal theme</string>
     <string name="action_more_styles">More…</string>
     <!-- Accessibility labels for the session tab strip. -->

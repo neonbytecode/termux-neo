@@ -89,6 +89,9 @@ public final class SessionTabs {
             // TalkBack reads the label, so the ordinal and the running/selected state are appended.
             tab.setContentDescription(activity.getString(
                 selected ? R.string.session_tab_selected : R.string.session_tab_description, i + 1, label));
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                tab.setStateDescription(session.isRunning() ? "Running" : "Finished");
+            }
             tab.setSelected(selected);
             tab.setOnClickListener(v -> client.setCurrentSession(session));
             tab.setOnLongClickListener(v -> {
@@ -224,6 +227,7 @@ public final class SessionTabs {
         tab.setGravity(Gravity.CENTER);
         int h = Math.round(12 * density), v = Math.round(6 * density);
         tab.setPadding(h, v, h, v);
+        tab.setMinHeight(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
 
         tab.setAllCaps(true);
         tab.setLetterSpacing(0.08f);

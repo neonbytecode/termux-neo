@@ -180,7 +180,9 @@ public final class CommandPalette {
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 int rowPadding = NeoTokens.dp(activity.getResources(), 13);
                 row.setPadding(pad, rowPadding, pad, rowPadding);
+                row.setMinimumHeight(NeoTokens.dp(activity.getResources(), NeoTokens.MIN_TOUCH_TARGET_DP));
                 Command command = getItem(position);
+                row.setContentDescription(command == null ? "" : command.title + ", " + command.hint);
                 boolean isSelected = position == selected[0];
                 if (isSelected) {
                     row.setBackground(new ChamferDrawable(androidx.core.graphics.ColorUtils.setAlphaComponent(accent, NeoTokens.ALPHA_SELECTED_ROW),
