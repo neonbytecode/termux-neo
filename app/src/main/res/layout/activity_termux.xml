@@ -22,7 +22,11 @@
             android:layout_height="wrap_content"
             android:layout_alignParentTop="true"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
 
             <HorizontalScrollView
                 android:id="@+id/session_tabs_scroll"
@@ -36,7 +40,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:paddingVertical="4dp" />
+                    android:paddingVertical="2dp" />
             </HorizontalScrollView>
 
             <TextView
