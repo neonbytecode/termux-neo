@@ -227,13 +227,13 @@ public final class CommandPalette {
 
         // Shown instead of an empty list so a failed search reads as a result, not a glitch.
         final TextView empty = new TextView(activity);
-        empty.setGravity(Gravity.CENTER);
+        empty.setGravity(Gravity.CENTER_HORIZONTAL);
         empty.setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, NeoTokens.ALPHA_HINT));
         empty.setTextSize(14);
         empty.setTypeface(scheme.design.monospace ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.DEFAULT);
         empty.setPadding(pad, pad * 2, pad, pad * 2);
         root.addView(empty, 2, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         empty.setVisibility(View.GONE);
 
         // Footer: result count on the left, key hints on the right.
@@ -741,6 +741,27 @@ public final class CommandPalette {
         assertCategoriesDeclared(commands);
         commands.add(new Command("Settings", "", PaletteCategory.APP, () -> activity.startActivity(new Intent(activity, SettingsActivity.class))));
         commands.add(new Command("Help", "", PaletteCategory.APP, () -> activity.startActivity(new Intent(activity, HelpActivity.class))));
-        return commands;
+        return groupUnderHeaders(commands);
+    }
+
+    /**
+     * Put each category's commands directly after its header. They are built in code order, with
+     * every header first, so without this an expanded category's commands land after the last
+     * header, out of sight below the fold. The sort is stable, so each group keeps its own order.
+     */
+    private static List<Command> groupUnderHeaders(List<Command> commands) {
+        Map<String, List<Command>> groups = new java.util.LinkedHashMap<>();
+        for (Command command : commands) {
+            if (command.category) groups.put(command.categoryKey, new ArrayList<Command>());
+        }
+        for (Command command : commands) {
+            groups.get(command.categoryKey).add(command);
+        }
+        List<Command> grouped = new ArrayList<>(commands.size());
+        for (Map.Entry<String, List<Command>> group : groups.entrySet()) {
+            for (Command command : group.getValue()) if (command.category) grouped.add(command);
+            for (Command command : group.getValue()) if (!command.category) grouped.add(command);
+        }
+        return grouped;
     }
 }
