@@ -87,6 +87,14 @@ public final class SessionTabs {
         if (status == null) return;
         status.setTextColor(activity.getChromeAccent());
 
+        TextView palette = activity.findViewById(R.id.session_palette_button);
+        if (palette != null) {
+            float density = activity.getResources().getDisplayMetrics().density;
+            palette.setTextColor(activity.getChromeAccent());
+            palette.setBackground(new ChamferDrawable(0, ColorUtils.setAlphaComponent(activity.getChromeAccent(), 0x88), density, 6 * density));
+            palette.setOnClickListener(v -> CommandPalette.show(activity));
+        }
+
         Runnable previous = TICKERS.remove(status);
         if (previous != null) status.removeCallbacks(previous);
 

@@ -40,6 +40,16 @@
             </HorizontalScrollView>
 
             <TextView
+                android:id="@+id/session_palette_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="Command palette"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="⌘"
+                android:textSize="16sp" />
+
+            <TextView
                 android:id="@+id/session_status"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
