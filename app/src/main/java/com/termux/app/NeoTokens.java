@@ -18,6 +18,9 @@ public final class NeoTokens {
     public static final float PALETTE_TOP_OFFSET_DP = 40f;
     public static final float PALETTE_BOTTOM_GAP_DP = 8f;
     public static final float TOOLBAR_ACCENT_LINE_DP = 1.5f;
+    public static final float TAB_GLOW_RADIUS_DP = 4f;
+    public static final float TAB_SCANLINE_PERIOD_DP = 3f;
+    public static final float MIN_TOUCH_TARGET_DP = 48f;
     public static final int ALPHA_HINT = 0x80;
     public static final int ALPHA_ACCENT_LINE = 0x88;
     public static final int ALPHA_SELECTED_TAB = 0x24;

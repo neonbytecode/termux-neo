@@ -26,6 +26,7 @@ import com.termux.shared.termux.TermuxUtils;
 import com.termux.shared.activity.media.AppCompatActivityUtils;
 import com.termux.shared.theme.NightMode;
 import com.termux.app.NeoUiDesign;
+import com.termux.app.NeoPreferences;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -61,6 +62,13 @@ public class SettingsActivity extends AppCompatActivity {
 
             setPreferencesFromResource(R.xml.root_preferences, rootKey);
 
+            bindNeoPreference("neo_glow_enabled", value -> NeoPreferences.setGlowEnabled(requireContext(), value));
+            bindNeoPreference("neo_scanlines_enabled", value -> NeoPreferences.setScanlinesEnabled(requireContext(), value));
+            bindNeoPreference("neo_hud_enabled", value -> NeoPreferences.setHudEnabled(requireContext(), value));
+            bindNeoPreference("neo_tabs_enabled", value -> NeoPreferences.setTabsEnabled(requireContext(), value));
+            bindNeoPreference("neo_reduce_motion", value -> NeoPreferences.setReduceMotion(requireContext(), value));
+            bindNeoPreference("neo_palette_history_enabled", value -> NeoPreferences.setPaletteHistoryEnabled(requireContext(), value));
+
             Preference design = findPreference("neo_ui_design");
             if (design != null) {
                 updateDesignSummary(design);
@@ -81,6 +89,16 @@ public class SettingsActivity extends AppCompatActivity {
                     configureDonatePreference(context);
                 }
             }.start();
+        }
+
+        private void bindNeoPreference(String key, java.util.function.Consumer<Boolean> setter) {
+            Preference preference = findPreference(key);
+            if (preference instanceof androidx.preference.SwitchPreferenceCompat) {
+                ((androidx.preference.SwitchPreferenceCompat) preference).setOnPreferenceChangeListener((item, value) -> {
+                    setter.accept((Boolean) value);
+                    return true;
+                });
+            }
         }
 
         private void updateDesignSummary(Preference preference) {

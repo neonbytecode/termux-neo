@@ -6,6 +6,47 @@
         app:summary="@string/neo_ui_design_summary"
         app:persistent="false" />
 
+    <PreferenceCategory
+        app:key="neo_appearance_category"
+        app:title="@string/neo_appearance_category_title">
+
+        <SwitchPreferenceCompat
+            app:key="neo_glow_enabled"
+            app:defaultValue="true"
+            app:title="@string/neo_glow_title"
+            app:summary="@string/neo_glow_summary" />
+
+        <SwitchPreferenceCompat
+            app:key="neo_scanlines_enabled"
+            app:defaultValue="true"
+            app:title="@string/neo_scanlines_title"
+            app:summary="@string/neo_scanlines_summary" />
+
+        <SwitchPreferenceCompat
+            app:key="neo_hud_enabled"
+            app:defaultValue="true"
+            app:title="@string/neo_hud_title"
+            app:summary="@string/neo_hud_summary" />
+
+        <SwitchPreferenceCompat
+            app:key="neo_tabs_enabled"
+            app:defaultValue="true"
+            app:title="@string/neo_tabs_title"
+            app:summary="@string/neo_tabs_summary" />
+
+        <SwitchPreferenceCompat
+            app:key="neo_reduce_motion"
+            app:defaultValue="false"
+            app:title="@string/neo_reduce_motion_title"
+            app:summary="@string/neo_reduce_motion_summary" />
+
+        <SwitchPreferenceCompat
+            app:key="neo_palette_history_enabled"
+            app:defaultValue="true"
+            app:title="@string/neo_palette_history_title"
+            app:summary="@string/neo_palette_history_summary" />
+    </PreferenceCategory>
+
     <Preference
         app:key="termux"
         app:title="@string/termux_preferences_title"

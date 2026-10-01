@@ -53,6 +53,12 @@ public final class SessionTabs {
             stopStatus(activity);
             return;
         }
+        if (!NeoPreferences.tabsEnabled(activity)) {
+            tabs.removeAllViews();
+            bar.setVisibility(View.GONE);
+            stopStatus(activity);
+            return;
+        }
         bar.setVisibility(View.VISIBLE);
 
         final TermuxTerminalSessionActivityClient client = activity.getTermuxTerminalSessionClient();
@@ -61,7 +67,6 @@ public final class SessionTabs {
         final int text = activity.getChromeText();
         final int accent = activity.getChromeAccent();
         final float density = activity.getResources().getDisplayMetrics().density;
-
         NeoUiDesign design = NeoUiDesign.current(activity);
         if (design.rounded) {
             GradientDrawable glass = new GradientDrawable();
@@ -91,8 +96,12 @@ public final class SessionTabs {
                 return true;
             });
             tabs.addView(tab);
-            tab.setAlpha(0f);
-            tab.animate().alpha(1f).setDuration(180L).start();
+            if (NeoPreferences.reduceMotion(activity)) {
+                tab.setAlpha(1f);
+            } else {
+                tab.setAlpha(0f);
+                tab.animate().alpha(1f).setDuration(180L).start();
+            }
             if (selected) selectedTab = tab;
         }
 
@@ -140,6 +149,7 @@ public final class SessionTabs {
     public static void updateStatus(final TermuxActivity activity) {
         final TextView status = activity.findViewById(R.id.session_status);
         if (status == null) return;
+        status.setVisibility(NeoPreferences.hudEnabled(activity) ? View.VISIBLE : View.GONE);
         status.setTextColor(activity.getChromeAccent());
 
         TextView palette = activity.findViewById(R.id.session_palette_button);
@@ -207,7 +217,9 @@ public final class SessionTabs {
         TextView tab = new TextView(activity);
         tab.setText(label);
         tab.setTextColor(color);
-        tab.setTextSize(13);
+        NeoWindowClass.Size window = NeoWindowClass.width(
+            Math.round(activity.getResources().getDisplayMetrics().widthPixels / density));
+        tab.setTextSize(window == NeoWindowClass.Size.COMPACT ? 12 : 13);
         tab.setSingleLine(true);
         tab.setGravity(Gravity.CENTER);
         int h = Math.round(12 * density), v = Math.round(6 * density);
@@ -223,8 +235,10 @@ public final class SessionTabs {
             glass.setStroke(Math.max(1, Math.round(density)), ColorUtils.setAlphaComponent(accent, selected ? 0xb0 : 0x55));
             tab.setBackground(glass);
         } else {
+            float glow = NeoPreferences.glowEnabled(activity) ? NeoTokens.TAB_GLOW_RADIUS_DP * density : 0f;
+            float scanlines = NeoPreferences.scanlinesEnabled(activity) ? NeoTokens.TAB_SCANLINE_PERIOD_DP * density : 0f;
             tab.setBackground(selected
-                ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, 7 * density, 4 * density, 3 * density)
+                ? new ChamferDrawable(ColorUtils.setAlphaComponent(accent, 0x24), accent, density, NeoTokens.TAB_CHAMFER_DP * density, glow, scanlines)
                 : new ChamferDrawable(0, ColorUtils.setAlphaComponent(accent, 0x55), density, 7 * density));
         }
 

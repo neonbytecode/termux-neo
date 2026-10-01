@@ -99,6 +99,19 @@
     <string name="neo_ui_design_summary">Choose the visual language for tabs, panels and controls</string>
     <string name="neo_ui_design_dialog_title">Choose app interface design</string>
     <string name="neo_ui_design_changed">Interface design changed</string>
+    <string name="neo_appearance_category_title">Neon appearance</string>
+    <string name="neo_glow_title">Neon glow</string>
+    <string name="neo_glow_summary">Show luminous outlines on selected controls</string>
+    <string name="neo_scanlines_title">Scanlines</string>
+    <string name="neo_scanlines_summary">Show subtle terminal-inspired surface scanlines</string>
+    <string name="neo_hud_title">Status HUD</string>
+    <string name="neo_hud_summary">Show clock and battery status beside session tabs</string>
+    <string name="neo_tabs_title">Session tab strip</string>
+    <string name="neo_tabs_summary">Show the session tabs and command launcher strip</string>
+    <string name="neo_reduce_motion_title">Reduce motion</string>
+    <string name="neo_reduce_motion_summary">Disable tab entrance animations and other decorative motion</string>
+    <string name="neo_palette_history_title">Command history ranking</string>
+    <string name="neo_palette_history_summary">Remember recently used launcher commands on this device</string>
     <string name="neo_ui_design_neo_preview">Angular neon panels and chamfered controls</string>
     <string name="neo_ui_design_glass_preview">Translucent rounded surfaces with macOS-inspired depth</string>
 
