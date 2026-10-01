@@ -293,7 +293,7 @@ public final class CommandPalette {
             root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
                 android.graphics.Rect visible = new android.graphics.Rect();
                 root.getWindowVisibleDisplayFrame(visible);
-                int fit = Math.min(maxHeight, visible.bottom - topOffset - bottomGap);
+                int fit = PaletteGeometry.fitHeight(visible.bottom, bottomGap, maxHeight);
                 if (fit > 0 && fit != appliedHeight[0]) {
                     appliedHeight[0] = fit;
                     window.setLayout(width, fit);
