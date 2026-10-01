@@ -31,12 +31,30 @@ public final class SessionTabs {
 
     private SessionTabs() {}
 
+    /**
+     * The visible tab text: the ordinal then the session name, truncated to fit a narrow strip.
+     */
     public static String label(TerminalSession session, int index) {
-        String name = session.mSessionName;
-        if (name == null || name.isEmpty()) name = session.getTitle();
+        return (index + 1) + " " + name(session);
+    }
+
+    /**
+     * The session name on its own, without the ordinal.
+     *
+     * <p>Kept separate from {@link #label} because the spoken form adds its own ordinal, and
+     * reusing the visible label there made TalkBack read "Session 1, 1 shell".
+     */
+    public static String name(TerminalSession session) {
+        return name(session.mSessionName, session.getTitle());
+    }
+
+    /** The name part of a tab label, from the two things that can supply it. */
+    static String name(String sessionName, String title) {
+        String name = sessionName;
+        if (name == null || name.isEmpty()) name = title;
         if (name == null || name.isEmpty()) name = "shell";
         if (name.length() > MAX_LABEL_LENGTH) name = name.substring(0, MAX_LABEL_LENGTH - 1) + "…";
-        return (index + 1) + " " + name;
+        return name;
     }
 
     public static void update(final TermuxActivity activity) {
@@ -85,10 +103,12 @@ public final class SessionTabs {
             if (session == null) continue;
             boolean selected = session == current;
             String label = label(session, i);
+            // The spoken form carries the ordinal itself, so it gets the bare name.
+            String spokenName = name(session);
             TextView tab = newTab(activity, label, selected ? accent : text, selected, accent, density);
             // TalkBack reads the label, so the ordinal and the running/selected state are appended.
             tab.setContentDescription(activity.getString(
-                selected ? R.string.session_tab_selected : R.string.session_tab_description, i + 1, label));
+                selected ? R.string.session_tab_selected : R.string.session_tab_description, i + 1, spokenName));
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                 tab.setStateDescription(session.isRunning() ? "Running" : "Finished");
             }
